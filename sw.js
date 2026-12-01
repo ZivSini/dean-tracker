@@ -1,5 +1,5 @@
-const CACHE_NAME = 'dean-tracker-v5';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
+const CACHE_NAME = 'dean-tracker-v6';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.png', './badge.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -41,7 +41,7 @@ self.addEventListener('message', (event) => {
     self.registration.showNotification(event.data.title, {
       body: event.data.body,
       icon: './icon.png',
-      badge: './icon.png',
+      badge: './badge.png',
       vibrate: [200, 100, 200],
       tag: event.data.tag
     });
