@@ -113,6 +113,7 @@
     textarea { resize: vertical; min-height: 70px; }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
     .pill-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .pill {
@@ -168,6 +169,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
+      overflow-y: auto;
     }
     .modal.open { display: flex; }
     .modal-content {
@@ -176,6 +178,39 @@
       padding: 20px;
       width: 100%;
       max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-section-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin: 16px 0 8px 0;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .notif-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .notif-row label {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .notif-row input[type="time"] {
+      width: auto;
+      padding: 6px 10px;
+      background: white;
     }
   </style>
 </head>
@@ -184,14 +219,14 @@
 <header>
   <h1>סדר היום של דין</h1>
   <div>
-    <button class="icon-btn" onclick="testNotification()">🔔 בדיקת התראה</button>
+    <button class="icon-btn" onclick="testNotification()">🔔 בדיקה</button>
     <button class="icon-btn" onclick="openSettings()">⚙️ הגדרות</button>
   </div>
 </header>
 
 <div class="container">
   <div id="notifBanner" class="banner" style="display: none;">
-    <span>הפעל התראות ל-07:00, 16:00 ו-20:30</span>
+    <span id="notifBannerText">הפעל התראות לתזכורות יומיות</span>
     <button onclick="requestNotifPermission()">אשר התראות</button>
   </div>
 
@@ -203,7 +238,7 @@
   </div>
 
   <div class="card">
-    <h2 class="card-title">☀️ בוקר (תזכורת 07:00)</h2>
+    <h2 class="card-title" id="morningCardTitle">☀️ בוקר (תזכורת 07:00)</h2>
     <div class="field">
       <label for="wakeUpTime">שעת התעוררות</label>
       <input type="time" id="wakeUpTime" />
@@ -211,7 +246,7 @@
   </div>
 
   <div class="card">
-    <h2 class="card-title">🌤️ צהריים ואחר הצהריים (תזכורת 16:00)</h2>
+    <h2 class="card-title" id="afternoonCardTitle">🌤️ צהריים ואחר הצהריים (תזכורת 16:00)</h2>
     <div class="row-2 field">
       <div>
         <label for="napStart">התחלת שנת צהריים</label>
@@ -229,7 +264,7 @@
   </div>
 
   <div class="card">
-    <h2 class="card-title">🌙 ערב והרדמה (תזכורת 20:30)</h2>
+    <h2 class="card-title" id="eveningCardTitle">🌙 ערב והרדמה (תזכורת 20:30)</h2>
     <div class="field">
       <label for="bedTime">שעת הליכה לישון (הירדמות)</label>
       <input type="time" id="bedTime" />
@@ -259,9 +294,11 @@
 
 <div id="settingsModal" class="modal">
   <div class="modal-content">
-    <h3 style="margin-top: 0;">הגדרות חיבור ל-Google Sheets</h3>
-    <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 14px;">
-      הפרטים נשמרים מקומית במכשיר שלך בלבד ולא חשופים בקוד האתר.
+    <h3 style="margin-top: 0;">הגדרות</h3>
+    
+    <div class="modal-section-title" style="border-top: none; margin-top: 0; padding-top: 0;">🔗 חיבור ל-Google Sheets</div>
+    <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
+      הפרטים נשמרים מקומית במכשיר שלך בלבד.
     </p>
     <div class="field">
       <label for="scriptUrlInput">כתובת Web App (Apps Script)</label>
@@ -271,8 +308,38 @@
       <label for="apiSecretInput">סיסמת גישה (API Secret)</label>
       <input type="password" id="apiSecretInput" placeholder="הזן את הסיסמה שהגדרת בסקריפט" dir="ltr" />
     </div>
-    <div style="display: flex; gap: 10px; margin-top: 16px;">
-      <button class="btn-save" style="padding: 10px;" onclick="saveSettings()">שמור והתחבר</button>
+
+    <div class="modal-section-title">🔔 שעות התראות (מקומי למכשיר זה)</div>
+    <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
+      ניתן להפעיל/לכבות או לשנות שעה לכל תזכורת בנפרד עבור מכשיר זה בלבד.
+    </p>
+
+    <div class="notif-row">
+      <label>
+        <input type="checkbox" id="notifMorningEnabled" checked />
+        <span>☀️ תזכורת בוקר</span>
+      </label>
+      <input type="time" id="notifMorningTime" value="07:00" />
+    </div>
+
+    <div class="notif-row">
+      <label>
+        <input type="checkbox" id="notifAfternoonEnabled" checked />
+        <span>🌤️ תזכורת אחה"צ</span>
+      </label>
+      <input type="time" id="notifAfternoonTime" value="16:00" />
+    </div>
+
+    <div class="notif-row">
+      <label>
+        <input type="checkbox" id="notifEveningEnabled" checked />
+        <span>🌙 תזכורת ערב</span>
+      </label>
+      <input type="time" id="notifEveningTime" value="20:30" />
+    </div>
+
+    <div style="display: flex; gap: 10px; margin-top: 18px;">
+      <button class="btn-save" style="padding: 11px;" onclick="saveSettings()">שמור הגדרות</button>
       <button class="icon-btn" style="background: #e2e8f0; color: #334155;" onclick="closeSettings()">ביטול</button>
     </div>
   </div>
@@ -282,11 +349,38 @@
   let selectedDifficulty = '';
   let allRecords = [];
 
-  const SCHEDULES = [
-    { id: 'morning', hour: 7, minute: 0, title: 'בוקר טוב! ☀️', body: 'זמן למלא מתי דין התעורר היום.' },
-    { id: 'afternoon', hour: 16, minute: 0, title: 'אחר הצהריים 🌤️', body: 'איך דין ישן צהריים בגן ומה התוכניות לאחה"צ?' },
-    { id: 'evening', hour: 20, minute: 30, title: 'לילה טוב 🌙', body: 'באיזו שעה דין נרדם ואיך הייתה ההרדמה?' }
-  ];
+  const DEFAULT_NOTIF_PREFS = {
+    morning: { enabled: true, time: '07:00', title: 'בוקר טוב! ☀️', body: 'זמן למלא מתי דין התעורר היום.' },
+    afternoon: { enabled: true, time: '16:00', title: 'אחר הצהריים 🌤️', body: 'איך דין ישן צהריים בגן ומה התוכניות לאחה"צ?' },
+    evening: { enabled: true, time: '20:30', title: 'לילה טוב 🌙', body: 'באיזו שעה דין נרדם ואיך הייתה ההרדמה?' }
+  };
+
+  function getNotifPrefs() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('dean_notif_prefs'));
+      if (saved && saved.morning && saved.afternoon && saved.evening) {
+        return {
+          morning: { ...DEFAULT_NOTIF_PREFS.morning, ...saved.morning },
+          afternoon: { ...DEFAULT_NOTIF_PREFS.afternoon, ...saved.afternoon },
+          evening: { ...DEFAULT_NOTIF_PREFS.evening, ...saved.evening }
+        };
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_NOTIF_PREFS));
+  }
+
+  function updateCardHeaders() {
+    const prefs = getNotifPrefs();
+    document.getElementById('morningCardTitle').innerText = prefs.morning.enabled
+      ? `☀️ בוקר (תזכורת ${prefs.morning.time})`
+      : '☀️ בוקר (ללא התראה)';
+    document.getElementById('afternoonCardTitle').innerText = prefs.afternoon.enabled
+      ? `🌤️ צהריים ואחר הצהריים (תזכורת ${prefs.afternoon.time})`
+      : '🌤️ צהריים ואחר הצהריים (ללא התראה)';
+    document.getElementById('eveningCardTitle').innerText = prefs.evening.enabled
+      ? `🌙 ערב והרדמה (תזכורת ${prefs.evening.time})`
+      : '🌙 ערב והרדמה (ללא התראה)';
+  }
 
   function getConfig() {
     return {
@@ -303,6 +397,7 @@
       navigator.serviceWorker.register('./sw.js');
     }
 
+    updateCardHeaders();
     checkNotificationUI();
     setInterval(checkScheduledNotifications, 30000);
     checkScheduledNotifications();
@@ -327,6 +422,15 @@
     const cfg = getConfig();
     document.getElementById('scriptUrlInput').value = cfg.url;
     document.getElementById('apiSecretInput').value = cfg.token;
+
+    const prefs = getNotifPrefs();
+    document.getElementById('notifMorningEnabled').checked = prefs.morning.enabled;
+    document.getElementById('notifMorningTime').value = prefs.morning.time;
+    document.getElementById('notifAfternoonEnabled').checked = prefs.afternoon.enabled;
+    document.getElementById('notifAfternoonTime').value = prefs.afternoon.time;
+    document.getElementById('notifEveningEnabled').checked = prefs.evening.enabled;
+    document.getElementById('notifEveningTime').value = prefs.evening.time;
+
     document.getElementById('settingsModal').classList.add('open');
   }
 
@@ -337,14 +441,34 @@
   function saveSettings() {
     const url = document.getElementById('scriptUrlInput').value.trim();
     const token = document.getElementById('apiSecretInput').value.trim();
-    if (url && token) {
-      localStorage.setItem('dean_script_url', url);
-      localStorage.setItem('dean_api_secret', token);
-      closeSettings();
-      fetchRecords();
-    } else {
+    if (!url || !token) {
       alert('נא למלא גם את כתובת ה-Web App וגם את הסיסמה.');
+      return;
     }
+
+    localStorage.setItem('dean_script_url', url);
+    localStorage.setItem('dean_api_secret', token);
+
+    const newPrefs = {
+      morning: {
+        enabled: document.getElementById('notifMorningEnabled').checked,
+        time: document.getElementById('notifMorningTime').value || '07:00'
+      },
+      afternoon: {
+        enabled: document.getElementById('notifAfternoonEnabled').checked,
+        time: document.getElementById('notifAfternoonTime').value || '16:00'
+      },
+      evening: {
+        enabled: document.getElementById('notifEveningEnabled').checked,
+        time: document.getElementById('notifEveningTime').value || '20:30'
+      }
+    };
+    localStorage.setItem('dean_notif_prefs', JSON.stringify(newPrefs));
+
+    updateCardHeaders();
+    checkNotificationUI();
+    closeSettings();
+    fetchRecords();
   }
 
   async function fetchRecords() {
@@ -450,7 +574,17 @@
   function checkNotificationUI() {
     if (!('Notification' in window)) return;
     const banner = document.getElementById('notifBanner');
-    banner.style.display = Notification.permission === 'default' ? 'flex' : 'none';
+    const prefs = getNotifPrefs();
+    const activeTimes = [prefs.morning, prefs.afternoon, prefs.evening]
+      .filter(p => p.enabled)
+      .map(p => p.time);
+
+    if (Notification.permission === 'default' && activeTimes.length > 0) {
+      document.getElementById('notifBannerText').innerText = `הפעל התראות ל-${activeTimes.join(', ')}`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
   }
 
   async function requestNotifPermission() {
@@ -480,22 +614,37 @@
       requestNotifPermission();
       return;
     }
-    sendNotification('התראות פעילות! 🔔', 'תקבל תזכורות ב-07:00, 16:00 ו-20:30.', 'test-notif');
+    const prefs = getNotifPrefs();
+    const activeTimes = [prefs.morning, prefs.afternoon, prefs.evening]
+      .filter(p => p.enabled)
+      .map(p => p.time);
+    const msg = activeTimes.length
+      ? `התזכורות הפעילות במכשיר זה: ${activeTimes.join(', ')}.`
+      : 'כל התזכורות כבויות כרגע בהגדרות.';
+    sendNotification('התראות פעילות! 🔔', msg, 'test-notif');
   }
 
   function checkScheduledNotifications() {
     if (Notification.permission !== 'granted') return;
     const now = new Date();
     const todayStr = now.toISOString().split('T')[0];
-    const currentH = now.getHours();
-    const currentM = now.getMinutes();
+    const currentTotalMinutes = now.getHours() * 60 + now.getMinutes();
+    const prefs = getNotifPrefs();
 
-    SCHEDULES.forEach(s => {
-      const isTimeWindow = (currentH === s.hour && currentM >= s.minute && currentM <= s.minute + 15);
-      const sentKey = `notif_sent_${todayStr}_${s.id}`;
+    ['morning', 'afternoon', 'evening'].forEach(id => {
+      const item = prefs[id];
+      if (!item || !item.enabled || !item.time) return;
+
+      const [h, m] = item.time.split(':').map(Number);
+      const targetTotalMinutes = h * 60 + m;
+      const diff = currentTotalMinutes - targetTotalMinutes;
+
+      // חלון של 15 דקות משעת היעד (ללא גלישה לחצות)
+      const isTimeWindow = diff >= 0 && diff <= 15;
+      const sentKey = `notif_sent_${todayStr}_${id}_${item.time}`;
 
       if (isTimeWindow && !localStorage.getItem(sentKey)) {
-        sendNotification(s.title, s.body, sentKey);
+        sendNotification(item.title, item.body, sentKey);
         localStorage.setItem(sentKey, 'true');
       }
     });
