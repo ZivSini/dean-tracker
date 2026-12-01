@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>סדר היום של דין</title>
-  <link rel="manifest" href="./manifest.json?v=2" />
+  <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#2563eb" />
   <style>
     :root {
@@ -113,7 +113,6 @@
     textarea { resize: vertical; min-height: 70px; }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
     .pill-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .pill {
@@ -265,9 +264,15 @@
 
   <div class="card">
     <h2 class="card-title" id="eveningCardTitle">🌙 ערב והרדמה (תזכורת 20:30)</h2>
-    <div class="field">
-      <label for="bedTime">שעת הליכה לישון (הירדמות)</label>
-      <input type="time" id="bedTime" />
+    <div class="row-2 field">
+      <div>
+        <label for="bedTime">שעת הליכה לישון</label>
+        <input type="time" id="bedTime" />
+      </div>
+      <div>
+        <label for="bedtimeDurationMinutes">משך ההרדמה (דקות)</label>
+        <input type="number" id="bedtimeDurationMinutes" placeholder="למשל: 20" min="0" max="240" />
+      </div>
     </div>
     <div class="field">
       <label>איך הייתה ההרדמה?</label>
@@ -500,6 +505,7 @@
     document.getElementById('napDurationMinutes').value = record ? (record.napDurationMinutes || '') : '';
     document.getElementById('afternoonActivity').value = record ? (record.afternoonActivity || '') : '';
     document.getElementById('bedTime').value = record ? (record.bedTime || '') : '';
+    document.getElementById('bedtimeDurationMinutes').value = record ? (record.bedtimeDurationMinutes || '') : '';
     document.getElementById('notes').value = record ? (record.notes || '') : '';
     selectDifficulty(record ? (record.sleepDifficulty || '') : '');
   }
@@ -526,6 +532,7 @@
       afternoonActivity: document.getElementById('afternoonActivity').value,
       bedTime: document.getElementById('bedTime').value,
       sleepDifficulty: selectedDifficulty,
+      bedtimeDurationMinutes: document.getElementById('bedtimeDurationMinutes').value,
       notes: document.getElementById('notes').value
     };
 
@@ -564,7 +571,7 @@
           <div>☀️ קימה: <b>${r.wakeUpTime || '-'}</b></div>
           <div>😴 שנ"צ: <b>${r.napStart || '-'}</b> (${r.napDurationMinutes ? r.napDurationMinutes + ' דק׳' : '-'})</div>
           <div>🌙 שינה: <b>${r.bedTime || '-'}</b></div>
-          <div>📊 הרדמה: <b>${r.sleepDifficulty || '-'}</b></div>
+          <div>📊 הרדמה: <b>${r.sleepDifficulty || '-'}</b>${r.bedtimeDurationMinutes ? ` (${r.bedtimeDurationMinutes} דק׳)` : ''}</div>
         </div>
         ${r.afternoonActivity ? `<div style="margin-top:4px; color:#475569;">🏃 אחה"צ: ${r.afternoonActivity}</div>` : ''}
       </div>
@@ -639,7 +646,6 @@
       const targetTotalMinutes = h * 60 + m;
       const diff = currentTotalMinutes - targetTotalMinutes;
 
-      // חלון של 15 דקות משעת היעד (ללא גלישה לחצות)
       const isTimeWindow = diff >= 0 && diff <= 15;
       const sentKey = `notif_sent_${todayStr}_${id}_${item.time}`;
 
