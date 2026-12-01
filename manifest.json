@@ -9,9 +9,9 @@
   "lang": "he",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3081/3081840.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "./icon-svg.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
