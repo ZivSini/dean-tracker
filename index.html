@@ -150,14 +150,58 @@
       font-weight: 600;
     }
 
-    .history-item {
-      border-bottom: 1px solid var(--border);
-      padding: 12px 0;
-      font-size: 0.9rem;
+    /* עיצוב משודרג לכרטיסי היסטוריה */
+    .history-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .history-item:last-child { border-bottom: none; padding-bottom: 0; }
-    .history-date { font-weight: 700; color: var(--primary); margin-bottom: 4px; }
-    .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; color: #334155; }
+    .history-card:last-child { margin-bottom: 0; }
+    .history-card:active { background: #eff6ff; border-color: #93c5fd; }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-date-label {
+      font-weight: 700;
+      color: var(--primary-dark);
+      font-size: 0.95rem;
+    }
+    .history-edit-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .history-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      font-size: 0.88rem;
+      color: #334155;
+    }
+    .history-cell {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-activity {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.85rem;
+      color: #475569;
+      line-height: 1.35;
+    }
 
     .modal {
       display: none;
@@ -366,6 +410,59 @@
     evening: { enabled: true, time: '20:30', title: 'לילה טוב 🌙', body: 'באיזו שעה דין נרדם ואיך הייתה ההרדמה?' }
   };
 
+  // פונקציות עזר לנירמול תאריכים ושעות (כולל מחרוזות ISO מ-Google Sheets)
+  function getLocalTodayStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function normalizeDateStr(val) {
+    if (!val) return '';
+    const str = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    if (str.includes('T')) {
+      const dt = new Date(str);
+      if (!isNaN(dt.getTime())) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      return str.split('T')[0];
+    }
+    return str;
+  }
+
+  function normalizeTimeStr(val) {
+    if (!val) return '';
+    const str = String(val).trim();
+    if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(str)) {
+      const parts = str.split(':');
+      return `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`;
+    }
+    if (str.includes('T')) {
+      const dt = new Date(str);
+      if (!isNaN(dt.getTime())) {
+        const h = String(dt.getHours()).padStart(2, '0');
+        const m = String(dt.getMinutes()).padStart(2, '0');
+        return `${h}:${m}`;
+      }
+    }
+    return str;
+  }
+
+  function formatHebrewDate(yyyyMmDd) {
+    if (!yyyyMmDd || !yyyyMmDd.includes('-')) return yyyyMmDd;
+    const [y, m, d] = yyyyMmDd.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const days = ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'];
+    const dayName = !isNaN(dt.getTime()) ? `${days[dt.getDay()]}, ` : '';
+    return `${dayName}${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+  }
+
   function getNotifPrefs() {
     try {
       const saved = JSON.parse(localStorage.getItem('dean_notif_prefs'));
@@ -402,8 +499,7 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById('dateInput').value = today;
+    document.getElementById('dateInput').value = getLocalTodayStr();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
@@ -499,7 +595,21 @@
       const res = await fetch(fetchUrl);
       const json = await res.json();
       if (json.status === 'success') {
-        allRecords = json.data || [];
+        const rawList = json.data || [];
+        // מנרמל וממזג שורות כפולות לאותו תאריך
+        const byDate = {};
+        rawList.forEach(r => {
+          const cleanDate = normalizeDateStr(r.date);
+          if (!cleanDate) return;
+          byDate[cleanDate] = {
+            ...r,
+            date: cleanDate,
+            wakeUpTime: normalizeTimeStr(r.wakeUpTime),
+            napStart: normalizeTimeStr(r.napStart),
+            bedTime: normalizeTimeStr(r.bedTime)
+          };
+        });
+        allRecords = Object.values(byDate);
         loadDateData();
         renderHistory();
       } else {
@@ -522,6 +632,12 @@
     document.getElementById('bedtimeDurationMinutes').value = record ? (record.bedtimeDurationMinutes || '') : '';
     document.getElementById('notes').value = record ? (record.notes || '') : '';
     selectDifficulty(record ? (record.sleepDifficulty || '') : '');
+  }
+
+  function editHistoryDate(dateStr) {
+    document.getElementById('dateInput').value = dateStr;
+    loadDateData();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function saveData() {
@@ -579,18 +695,30 @@
     }
 
     const sorted = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 7);
-    container.innerHTML = sorted.map(r => `
-      <div class="history-item">
-        <div class="history-date">${r.date}</div>
-        <div class="history-grid">
-          <div>☀️ קימה: <b>${r.wakeUpTime || '-'}</b></div>
-          <div>😴 שנ"צ: <b>${r.napStart || '-'}</b> (${r.napDurationMinutes ? r.napDurationMinutes + ' דק׳' : '-'})</div>
-          <div>🌙 שינה: <b>${r.bedTime || '-'}</b></div>
-          <div>📊 הרדמה: <b>${r.sleepDifficulty || '-'}</b>${r.bedtimeDurationMinutes ? ` (${r.bedtimeDurationMinutes} דק׳)` : ''}</div>
+    container.innerHTML = sorted.map(r => {
+      const napText = r.napStart
+        ? `${r.napStart}${r.napDurationMinutes ? ` (${r.napDurationMinutes} דק׳)` : ''}`
+        : (r.napDurationMinutes ? `${r.napDurationMinutes} דק׳` : '-');
+      const diffText = r.sleepDifficulty
+        ? `${r.sleepDifficulty}${r.bedtimeDurationMinutes ? ` (${r.bedtimeDurationMinutes} דק׳)` : ''}`
+        : (r.bedtimeDurationMinutes ? `${r.bedtimeDurationMinutes} דק׳` : '-');
+
+      return `
+        <div class="history-card" onclick="editHistoryDate('${r.date}')">
+          <div class="history-header">
+            <span class="history-date-label">${formatHebrewDate(r.date)}</span>
+            <span class="history-edit-hint">לחץ לעריכה ✏️</span>
+          </div>
+          <div class="history-grid">
+            <div class="history-cell">☀️ קימה: <b>${r.wakeUpTime || '-'}</b></div>
+            <div class="history-cell">😴 שנ"צ: <b>${napText}</b></div>
+            <div class="history-cell">🌙 שינה: <b>${r.bedTime || '-'}</b></div>
+            <div class="history-cell">📊 הרדמה: <b>${diffText}</b></div>
+          </div>
+          ${r.afternoonActivity ? `<div class="history-activity">🏃 אחה"צ: ${r.afternoonActivity}</div>` : ''}
         </div>
-        ${r.afternoonActivity ? `<div style="margin-top:4px; color:#475569;">🏃 אחה"צ: ${r.afternoonActivity}</div>` : ''}
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   function checkNotificationUI() {
@@ -649,7 +777,7 @@
   function checkScheduledNotifications() {
     if (Notification.permission !== 'granted') return;
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = getLocalTodayStr();
     const currentTotalMinutes = now.getHours() * 60 + now.getMinutes();
     const prefs = getNotifPrefs();
 
