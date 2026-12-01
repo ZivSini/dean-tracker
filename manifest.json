@@ -1,7 +1,7 @@
 {
   "name": "סדר היום של דין",
   "short_name": "היום של דין",
-  "start_url": "./index.html",
+  "start_url": "./index.html?v=2",
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#2563eb",
@@ -9,9 +9,9 @@
   "lang": "he",
   "icons": [
     {
-      "src": "./icon-svg.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./icon.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
