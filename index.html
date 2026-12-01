@@ -150,7 +150,6 @@
       font-weight: 600;
     }
 
-    /* עיצוב משודרג לכרטיסי היסטוריה */
     .history-card {
       background: #f8fafc;
       border: 1px solid var(--border);
@@ -410,7 +409,6 @@
     evening: { enabled: true, time: '20:30', title: 'לילה טוב 🌙', body: 'באיזו שעה דין נרדם ואיך הייתה ההרדמה?' }
   };
 
-  // פונקציות עזר לנירמול תאריכים ושעות (כולל מחרוזות ISO מ-Google Sheets)
   function getLocalTodayStr() {
     const now = new Date();
     const y = now.getFullYear();
@@ -523,6 +521,13 @@
     }
   });
 
+  // רענון אוטומטי כשחוזרים לאפליקציה (כדי לראות עדכונים שבן/בת הזוג מילאו)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      fetchRecords();
+    }
+  });
+
   function selectDifficulty(val) {
     selectedDifficulty = val;
     document.querySelectorAll('.pill').forEach(p => {
@@ -591,22 +596,26 @@
     if (!cfg.url || !cfg.token) return;
 
     try {
-      const fetchUrl = `${cfg.url}?token=${encodeURIComponent(cfg.token)}`;
+      const fetchUrl = `${cfg.url}?token=${encodeURIComponent(cfg.token)}&_t=${Date.now()}`;
       const res = await fetch(fetchUrl);
       const json = await res.json();
       if (json.status === 'success') {
         const rawList = json.data || [];
-        // מנרמל וממזג שורות כפולות לאותו תאריך
         const byDate = {};
         rawList.forEach(r => {
           const cleanDate = normalizeDateStr(r.date);
           if (!cleanDate) return;
+          const existing = byDate[cleanDate] || {};
           byDate[cleanDate] = {
-            ...r,
             date: cleanDate,
-            wakeUpTime: normalizeTimeStr(r.wakeUpTime),
-            napStart: normalizeTimeStr(r.napStart),
-            bedTime: normalizeTimeStr(r.bedTime)
+            wakeUpTime: normalizeTimeStr(r.wakeUpTime) || existing.wakeUpTime || '',
+            napStart: normalizeTimeStr(r.napStart) || existing.napStart || '',
+            napDurationMinutes: r.napDurationMinutes !== '' && r.napDurationMinutes !== undefined ? r.napDurationMinutes : (existing.napDurationMinutes || ''),
+            afternoonActivity: r.afternoonActivity || existing.afternoonActivity || '',
+            bedTime: normalizeTimeStr(r.bedTime) || existing.bedTime || '',
+            sleepDifficulty: r.sleepDifficulty || existing.sleepDifficulty || '',
+            bedtimeDurationMinutes: r.bedtimeDurationMinutes !== '' && r.bedtimeDurationMinutes !== undefined ? r.bedtimeDurationMinutes : (existing.bedtimeDurationMinutes || ''),
+            notes: r.notes || existing.notes || ''
           };
         });
         allRecords = Object.values(byDate);
