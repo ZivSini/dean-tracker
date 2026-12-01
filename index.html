@@ -301,7 +301,13 @@
   <div class="modal-content">
     <h3 style="margin-top: 0;">הגדרות</h3>
     
-    <div class="modal-section-title" style="border-top: none; margin-top: 0; padding-top: 0;">🔗 חיבור ל-Google Sheets</div>
+    <div class="modal-section-title" style="border-top: none; margin-top: 0; padding-top: 0;">👤 זיהוי משתמש (למעקב עדכונים)</div>
+    <div class="field">
+      <label for="userNameInput">השם שלך (נשמר לוקאלית במכשיר)</label>
+      <input type="text" id="userNameInput" placeholder="למשל: זיו או ספיר" />
+    </div>
+
+    <div class="modal-section-title">🔗 חיבור ל-Google Sheets</div>
     <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
       הפרטים נשמרים מקומית במכשיר שלך בלבד.
     </p>
@@ -389,6 +395,7 @@
 
   function getConfig() {
     return {
+      userName: localStorage.getItem('dean_user_name') || '',
       url: localStorage.getItem('dean_script_url') || '',
       token: localStorage.getItem('dean_api_secret') || ''
     };
@@ -408,9 +415,13 @@
     checkScheduledNotifications();
 
     const cfg = getConfig();
-    if (!cfg.url || !cfg.token) {
+    if (!cfg.url || !cfg.token || !cfg.userName) {
       openSettings();
-      document.getElementById('historyList').innerHTML = '<span style="color: var(--muted)">הזן כתובת וסיסמה בהגדרות כדי לטעון נתונים.</span>';
+      if (!cfg.url || !cfg.token) {
+        document.getElementById('historyList').innerHTML = '<span style="color: var(--muted)">הזן פרטים בהגדרות כדי לטעון נתונים.</span>';
+      } else {
+        fetchRecords();
+      }
     } else {
       fetchRecords();
     }
@@ -425,6 +436,7 @@
 
   function openSettings() {
     const cfg = getConfig();
+    document.getElementById('userNameInput').value = cfg.userName;
     document.getElementById('scriptUrlInput').value = cfg.url;
     document.getElementById('apiSecretInput').value = cfg.token;
 
@@ -444,13 +456,15 @@
   }
 
   function saveSettings() {
+    const userName = document.getElementById('userNameInput').value.trim();
     const url = document.getElementById('scriptUrlInput').value.trim();
     const token = document.getElementById('apiSecretInput').value.trim();
-    if (!url || !token) {
-      alert('נא למלא גם את כתובת ה-Web App וגם את הסיסמה.');
+    if (!userName || !url || !token) {
+      alert('נא למלא את השם שלך, כתובת ה-Web App והסיסמה.');
       return;
     }
 
+    localStorage.setItem('dean_user_name', userName);
     localStorage.setItem('dean_script_url', url);
     localStorage.setItem('dean_api_secret', token);
 
@@ -512,7 +526,7 @@
 
   async function saveData() {
     const cfg = getConfig();
-    if (!cfg.url || !cfg.token) {
+    if (!cfg.url || !cfg.token || !cfg.userName) {
       openSettings();
       return;
     }
@@ -525,6 +539,7 @@
 
     const payload = {
       token: cfg.token,
+      updatedBy: cfg.userName,
       date: document.getElementById('dateInput').value,
       wakeUpTime: document.getElementById('wakeUpTime').value,
       napStart: document.getElementById('napStart').value,
