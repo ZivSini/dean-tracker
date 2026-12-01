@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>סדר היום של דין</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #ea580c;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 18px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .icon-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .container { max-width: 540px; margin: 0 auto; padding: 16px; }
+
+    .banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .banner button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0 0 14px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--primary-dark);
+    }
+
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; color: #334155; }
+
+    input[type="date"],
+    input[type="time"],
+    input[type="number"],
+    input[type="url"],
+    input[type="password"],
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: #f8fafc;
+    }
+
+    textarea { resize: vertical; min-height: 70px; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .pill-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pill {
+      padding: 10px;
+      text-align: center;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill.active[data-val="קלה"] { background: #dcfce7; border-color: #16a34a; color: #15803d; }
+    .pill.active[data-val="בינונית"] { background: #fef3c7; border-color: #d97706; color: #b45309; }
+    .pill.active[data-val="קשה"] { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
+
+    .btn-save {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 15px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .status-msg {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .history-item {
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+      font-size: 0.9rem;
+    }
+    .history-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .history-date { font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; color: #334155; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>סדר היום של דין</h1>
+  <div>
+    <button class="icon-btn" onclick="testNotification()">🔔 בדיקת התראה</button>
+    <button class="icon-btn" onclick="openSettings()">⚙️ הגדרות</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="notifBanner" class="banner" style="display: none;">
+    <span>הפעל התראות ל-07:00, 16:00 ו-20:30</span>
+    <button onclick="requestNotifPermission()">אשר התראות</button>
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label for="dateInput">תאריך</label>
+      <input type="date" id="dateInput" onchange="loadDateData()" />
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">☀️ בוקר (תזכורת 07:00)</h2>
+    <div class="field">
+      <label for="wakeUpTime">שעת התעוררות</label>
+      <input type="time" id="wakeUpTime" />
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">🌤️ צהריים ואחר הצהריים (תזכורת 16:00)</h2>
+    <div class="row-2 field">
+      <div>
+        <label for="napStart">התחלת שנת צהריים</label>
+        <input type="time" id="napStart" />
+      </div>
+      <div>
+        <label for="napDurationMinutes">משך שינה (דקות)</label>
+        <input type="number" id="napDurationMinutes" placeholder="למשל: 90" min="0" max="300" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="afternoonActivity">מה עשה אחר הצהריים?</label>
+      <textarea id="afternoonActivity" placeholder="גינה, חוג, משחק בבית, חברים..."></textarea>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">🌙 ערב והרדמה (תזכורת 20:30)</h2>
+    <div class="field">
+      <label for="bedTime">שעת הליכה לישון (הירדמות)</label>
+      <input type="time" id="bedTime" />
+    </div>
+    <div class="field">
+      <label>איך הייתה ההרדמה?</label>
+      <div class="pill-group" id="difficultyGroup">
+        <div class="pill" data-val="קלה" onclick="selectDifficulty('קלה')">😊 קלה</div>
+        <div class="pill" data-val="בינונית" onclick="selectDifficulty('בינונית')">😐 בינונית</div>
+        <div class="pill" data-val="קשה" onclick="selectDifficulty('קשה')">😫 קשה</div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="notes">הערות נוספות (אופציונלי)</label>
+      <input type="text" id="notes" placeholder="התעוררויות בלילה, מצב רוח..." />
+    </div>
+  </div>
+
+  <button id="saveBtn" class="btn-save" onclick="saveData()">שמור נתונים</button>
+  <div id="statusMsg" class="status-msg"></div>
+
+  <div class="card" style="margin-top: 24px;">
+    <h2 class="card-title">📅 ימים אחרונים</h2>
+    <div id="historyList">טוען נתונים...</div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal">
+  <div class="modal-content">
+    <h3 style="margin-top: 0;">הגדרות חיבור ל-Google Sheets</h3>
+    <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 14px;">
+      הפרטים נשמרים מקומית במכשיר שלך בלבד ולא חשופים בקוד האתר.
+    </p>
+    <div class="field">
+      <label for="scriptUrlInput">כתובת Web App (Apps Script)</label>
+      <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr" />
+    </div>
+    <div class="field">
+      <label for="apiSecretInput">סיסמת גישה (API Secret)</label>
+      <input type="password" id="apiSecretInput" placeholder="הזן את הסיסמה שהגדרת בסקריפט" dir="ltr" />
+    </div>
+    <div style="display: flex; gap: 10px; margin-top: 16px;">
+      <button class="btn-save" style="padding: 10px;" onclick="saveSettings()">שמור והתחבר</button>
+      <button class="icon-btn" style="background: #e2e8f0; color: #334155;" onclick="closeSettings()">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let selectedDifficulty = '';
+  let allRecords = [];
+
+  const SCHEDULES = [
+    { id: 'morning', hour: 7, minute: 0, title: 'בוקר טוב! ☀️', body: 'זמן למלא מתי דין התעורר היום.' },
+    { id: 'afternoon', hour: 16, minute: 0, title: 'אחר הצהריים 🌤️', body: 'איך דין ישן צהריים בגן ומה התוכניות לאחה"צ?' },
+    { id: 'evening', hour: 20, minute: 30, title: 'לילה טוב 🌙', body: 'באיזו שעה דין נרדם ואיך הייתה ההרדמה?' }
+  ];
+
+  function getConfig() {
+    return {
+      url: localStorage.getItem('dean_script_url') || '',
+      token: localStorage.getItem('dean_api_secret') || ''
+    };
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('dateInput').value = today;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    checkNotificationUI();
+    setInterval(checkScheduledNotifications, 30000);
+    checkScheduledNotifications();
+
+    const cfg = getConfig();
+    if (!cfg.url || !cfg.token) {
+      openSettings();
+      document.getElementById('historyList').innerHTML = '<span style="color: var(--muted)">הזן כתובת וסיסמה בהגדרות כדי לטעון נתונים.</span>';
+    } else {
+      fetchRecords();
+    }
+  });
+
+  function selectDifficulty(val) {
+    selectedDifficulty = val;
+    document.querySelectorAll('.pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.val === val);
+    });
+  }
+
+  function openSettings() {
+    const cfg = getConfig();
+    document.getElementById('scriptUrlInput').value = cfg.url;
+    document.getElementById('apiSecretInput').value = cfg.token;
+    document.getElementById('settingsModal').classList.add('open');
+  }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('open');
+  }
+
+  function saveSettings() {
+    const url = document.getElementById('scriptUrlInput').value.trim();
+    const token = document.getElementById('apiSecretInput').value.trim();
+    if (url && token) {
+      localStorage.setItem('dean_script_url', url);
+      localStorage.setItem('dean_api_secret', token);
+      closeSettings();
+      fetchRecords();
+    } else {
+      alert('נא למלא גם את כתובת ה-Web App וגם את הסיסמה.');
+    }
+  }
+
+  async function fetchRecords() {
+    const cfg = getConfig();
+    if (!cfg.url || !cfg.token) return;
+
+    try {
+      const fetchUrl = `${cfg.url}?token=${encodeURIComponent(cfg.token)}`;
+      const res = await fetch(fetchUrl);
+      const json = await res.json();
+      if (json.status === 'success') {
+        allRecords = json.data || [];
+        loadDateData();
+        renderHistory();
+      } else {
+        document.getElementById('historyList').innerHTML = '<span style="color: var(--warning)">שגיאת הרשאה: הסיסמה שגויה. בדוק ב-⚙️ הגדרות.</span>';
+      }
+    } catch (err) {
+      document.getElementById('historyList').innerText = 'שגיאה בטעינת נתונים. בדוק את כתובת הסקריפט והרשאות הגישה (Anyone).';
+    }
+  }
+
+  function loadDateData() {
+    const selectedDate = document.getElementById('dateInput').value;
+    const record = allRecords.find(r => r.date === selectedDate);
+
+    document.getElementById('wakeUpTime').value = record ? (record.wakeUpTime || '') : '';
+    document.getElementById('napStart').value = record ? (record.napStart || '') : '';
+    document.getElementById('napDurationMinutes').value = record ? (record.napDurationMinutes || '') : '';
+    document.getElementById('afternoonActivity').value = record ? (record.afternoonActivity || '') : '';
+    document.getElementById('bedTime').value = record ? (record.bedTime || '') : '';
+    document.getElementById('notes').value = record ? (record.notes || '') : '';
+    selectDifficulty(record ? (record.sleepDifficulty || '') : '');
+  }
+
+  async function saveData() {
+    const cfg = getConfig();
+    if (!cfg.url || !cfg.token) {
+      openSettings();
+      return;
+    }
+
+    const btn = document.getElementById('saveBtn');
+    const statusMsg = document.getElementById('statusMsg');
+    btn.disabled = true;
+    btn.innerText = 'שומר...';
+    statusMsg.innerText = '';
+
+    const payload = {
+      token: cfg.token,
+      date: document.getElementById('dateInput').value,
+      wakeUpTime: document.getElementById('wakeUpTime').value,
+      napStart: document.getElementById('napStart').value,
+      napDurationMinutes: document.getElementById('napDurationMinutes').value,
+      afternoonActivity: document.getElementById('afternoonActivity').value,
+      bedTime: document.getElementById('bedTime').value,
+      sleepDifficulty: selectedDifficulty,
+      notes: document.getElementById('notes').value
+    };
+
+    try {
+      await fetch(cfg.url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      statusMsg.style.color = 'var(--success)';
+      statusMsg.innerText = '✓ נשלח לשמירה ב-Google Sheets!';
+      setTimeout(fetchRecords, 1200);
+    } catch (err) {
+      statusMsg.style.color = 'var(--warning)';
+      statusMsg.innerText = 'שגיאה בשמירה. נסה שוב.';
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'שמור נתונים';
+    }
+  }
+
+  function renderHistory() {
+    const container = document.getElementById('historyList');
+    if (!allRecords.length) {
+      container.innerHTML = '<span style="color: var(--muted)">עדיין אין רשומות.</span>';
+      return;
+    }
+
+    const sorted = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 7);
+    container.innerHTML = sorted.map(r => `
+      <div class="history-item">
+        <div class="history-date">${r.date}</div>
+        <div class="history-grid">
+          <div>☀️ קימה: <b>${r.wakeUpTime || '-'}</b></div>
+          <div>😴 שנ"צ: <b>${r.napStart || '-'}</b> (${r.napDurationMinutes ? r.napDurationMinutes + ' דק׳' : '-'})</div>
+          <div>🌙 שינה: <b>${r.bedTime || '-'}</b></div>
+          <div>📊 הרדמה: <b>${r.sleepDifficulty || '-'}</b></div>
+        </div>
+        ${r.afternoonActivity ? `<div style="margin-top:4px; color:#475569;">🏃 אחה"צ: ${r.afternoonActivity}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function checkNotificationUI() {
+    if (!('Notification' in window)) return;
+    const banner = document.getElementById('notifBanner');
+    banner.style.display = Notification.permission === 'default' ? 'flex' : 'none';
+  }
+
+  async function requestNotifPermission() {
+    const perm = await Notification.requestPermission();
+    checkNotificationUI();
+    if (perm === 'granted') {
+      testNotification();
+    }
+  }
+
+  function sendNotification(title, body, tag) {
+    if (Notification.permission !== 'granted') return;
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({
+        type: 'TRIGGER_NOTIFICATION',
+        title,
+        body,
+        tag
+      });
+    } else {
+      new Notification(title, { body, tag });
+    }
+  }
+
+  function testNotification() {
+    if (Notification.permission !== 'granted') {
+      requestNotifPermission();
+      return;
+    }
+    sendNotification('התראות פעילות! 🔔', 'תקבל תזכורות ב-07:00, 16:00 ו-20:30.', 'test-notif');
+  }
+
+  function checkScheduledNotifications() {
+    if (Notification.permission !== 'granted') return;
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const currentH = now.getHours();
+    const currentM = now.getMinutes();
+
+    SCHEDULES.forEach(s => {
+      const isTimeWindow = (currentH === s.hour && currentM >= s.minute && currentM <= s.minute + 15);
+      const sentKey = `notif_sent_${todayStr}_${s.id}`;
+
+      if (isTimeWindow && !localStorage.getItem(sentKey)) {
+        sendNotification(s.title, s.body, sentKey);
+        localStorage.setItem(sentKey, 'true');
+      }
+    });
+  }
+</script>
+</body>
+</html>
