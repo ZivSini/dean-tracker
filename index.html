@@ -224,19 +224,28 @@
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
     .pill-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pill-group-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .pill {
-      padding: 10px;
+      padding: 10px 6px;
       text-align: center;
       border: 1.5px solid var(--border);
       border-radius: 10px;
       background: #f8fafc;
       font-weight: 600;
+      font-size: 0.92rem;
       cursor: pointer;
       transition: all 0.15s;
+      user-select: none;
     }
-    .pill.active[data-val="קלה"] { background: #dcfce7; border-color: #16a34a; color: #15803d; }
-    .pill.active[data-val="בינונית"] { background: #fef3c7; border-color: #d97706; color: #b45309; }
-    .pill.active[data-val="קשה"] { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
+    .pill.active[data-val="EASY"] { background: #dcfce7; border-color: #16a34a; color: #15803d; }
+    .pill.active[data-val="MEDIUM"] { background: #fef3c7; border-color: #d97706; color: #b45309; }
+    .pill.active[data-val="HARD"] { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
+
+    /* צבעי כפתורי התעוררויות בלילה (Enum) */
+    .waking-pill.active[data-val="NONE"] { background: #dcfce7; border-color: #16a34a; color: #15803d; }
+    .waking-pill.active[data-val="ONCE"] { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+    .waking-pill.active[data-val="TWICE"] { background: #fef3c7; border-color: #d97706; color: #b45309; }
+    .waking-pill.active[data-val="MULTIPLE"] { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
 
     /* סרגל שמירה קבוע בתחתית המסך */
     .sticky-save-bar {
@@ -494,6 +503,10 @@
           <button type="button" class="btn-now" onclick="setNow('wakeUpTime')">עכשיו ⏱️</button>
         </div>
       </div>
+      <div class="field">
+        <label>כמה פעמים התעורר בלילה?</label>
+        <div class="pill-group-4" id="nightWakingsGroup"></div>
+      </div>
     </div>
 
     <div class="card">
@@ -539,11 +552,7 @@
       </div>
       <div class="field">
         <label>איך הייתה ההרדמה?</label>
-        <div class="pill-group" id="difficultyGroup">
-          <div class="pill" data-val="קלה" onclick="selectDifficulty('קלה')">😊 קלה</div>
-          <div class="pill" data-val="בינונית" onclick="selectDifficulty('בינונית')">😐 בינונית</div>
-          <div class="pill" data-val="קשה" onclick="selectDifficulty('קשה')">😫 קשה</div>
-        </div>
+        <div class="pill-group" id="difficultyGroup"></div>
       </div>
       <div class="field">
         <label for="notes">הערות נוספות (אופציונלי)</label>
@@ -610,9 +619,9 @@
     </div>
     <button type="button" class="btn-share" onclick="copyQuickSetupLink()">📲 העתק קישור הגדרה מהירה לבן/בת הזוג</button>
 
-    <div class="modal-section-title">🔔 שעות התראות (מקומי למכשיר זה)</div>
+    <div class="modal-section-title">🔔 שעות התראות חכמות (מקומי למכשיר זה)</div>
     <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
-      ניתן להפעיל/לכבות או לשנות שעה לכל תזכורת בנפרד עבור מכשיר זה בלבד.
+      ההתראה תקפוץ רק אם החלק הרלוונטי ביום עדיין לא מולא בגיליון.
     </p>
 
     <div class="notif-row">
@@ -647,7 +656,56 @@
 </div>
 
 <script>
+  // --- הגדרת Enums כמקור אמת יחיד (Single Source of Truth) ---
+  const NIGHT_WAKINGS_ENUM = Object.freeze({
+    NONE:     { key: 'NONE',     pillLabel: '😴 0',    shortLabel: '0 (רצוף)', legacyValues: ['0', 'NONE'] },
+    ONCE:     { key: 'ONCE',     pillLabel: '1',       shortLabel: '1',        legacyValues: ['1', 'ONCE'] },
+    TWICE:    { key: 'TWICE',    pillLabel: '2',       shortLabel: '2',        legacyValues: ['2', 'TWICE'] },
+    MULTIPLE: { key: 'MULTIPLE', pillLabel: '😫 2+',   shortLabel: '2+',       legacyValues: ['2+', 'MULTIPLE'] }
+  });
+
+  const SLEEP_DIFFICULTY_ENUM = Object.freeze({
+    EASY:   { key: 'EASY',   pillLabel: '😊 קלה',    shortLabel: 'קלה',    legacyValues: ['קלה', 'EASY'] },
+    MEDIUM: { key: 'MEDIUM', pillLabel: '😐 בינונית', shortLabel: 'בינונית', legacyValues: ['בינונית', 'MEDIUM'] },
+    HARD:   { key: 'HARD',   pillLabel: '😫 קשה',    shortLabel: 'קשה',    legacyValues: ['קשה', 'HARD'] }
+  });
+
+  function normalizeNightWakingsEnum(raw) {
+    if (raw === undefined || raw === null || raw === '') return '';
+    const str = String(raw).trim();
+    const found = Object.values(NIGHT_WAKINGS_ENUM).find(item => item.legacyValues.includes(str));
+    return found ? found.key : '';
+  }
+
+  function normalizeDifficultyEnum(raw) {
+    if (raw === undefined || raw === null || raw === '') return '';
+    const str = String(raw).trim();
+    const found = Object.values(SLEEP_DIFFICULTY_ENUM).find(item => item.legacyValues.includes(str));
+    return found ? found.key : '';
+  }
+
+  function formatNightWakingsShort(enumKey) {
+    const item = NIGHT_WAKINGS_ENUM[enumKey];
+    return item ? item.shortLabel : '';
+  }
+
+  function formatDifficultyShort(enumKey) {
+    const item = SLEEP_DIFFICULTY_ENUM[enumKey];
+    return item ? item.shortLabel : '';
+  }
+
+  function renderEnumPills() {
+    document.getElementById('nightWakingsGroup').innerHTML = Object.values(NIGHT_WAKINGS_ENUM)
+      .map(item => `<div class="pill waking-pill" data-val="${item.key}" onclick="selectNightWakings('${item.key}')">${item.pillLabel}</div>`)
+      .join('');
+
+    document.getElementById('difficultyGroup').innerHTML = Object.values(SLEEP_DIFFICULTY_ENUM)
+      .map(item => `<div class="pill" data-val="${item.key}" onclick="selectDifficulty('${item.key}')">${item.pillLabel}</div>`)
+      .join('');
+  }
+
   let selectedDifficulty = '';
+  let selectedNightWakings = '';
   let allRecords = [];
   let statsPeriodDays = 7;
 
@@ -655,7 +713,7 @@
   let availableTags = JSON.parse(localStorage.getItem('dean_custom_tags') || 'null') || [...DEFAULT_TAGS];
 
   const DEFAULT_NOTIF_PREFS = {
-    morning: { enabled: true, time: '07:00', title: 'בוקר טוב! ☀️', body: 'זמן למלא מתי דין התעורר היום.' },
+    morning: { enabled: true, time: '07:00', title: 'בוקר טוב! ☀️', body: 'זמן למלא מתי דין התעורר וכמה פעמים התעורר בלילה.' },
     afternoon: { enabled: true, time: '16:00', title: 'אחר הצהריים 🌤️', body: 'איך דין ישן צהריים בגן ומה התוכניות לאחה"צ?' },
     evening: { enabled: true, time: '20:30', title: 'לילה טוב 🌙', body: 'באיזו שעה דין נרדם ואיך הייתה ההרדמה?' }
   };
@@ -670,7 +728,6 @@
         if (decoded.url && decoded.token) {
           localStorage.setItem('dean_script_url', decoded.url);
           localStorage.setItem('dean_api_secret', decoded.token);
-          // ניקוי ה-Hash משורת הכתובת
           history.replaceState(null, '', window.location.pathname + window.location.search);
           return true;
         }
@@ -809,7 +866,6 @@
       localStorage.setItem('dean_custom_tags', JSON.stringify(availableTags));
     }
 
-    // מוסיף גם אוטומטית לשדה הנוכחי
     const textarea = document.getElementById('afternoonActivity');
     let parts = textarea.value.split(',').map(s => s.trim()).filter(Boolean);
     if (!parts.includes(newTag)) {
@@ -821,7 +877,6 @@
     document.getElementById('addTagBox').classList.remove('open');
     renderTags();
 
-    // שמירה גם בגיליון 'תגיות' לסנכרון בין המכשירים
     const cfg = getConfig();
     if (cfg.url && cfg.token) {
       try {
@@ -896,11 +951,11 @@
       navigator.serviceWorker.register('./sw.js');
     }
 
+    renderEnumPills();
     renderTags();
     updateCardHeaders();
     checkNotificationUI();
     setInterval(checkScheduledNotifications, 30000);
-    checkScheduledNotifications();
 
     const cfg = getConfig();
     if (!cfg.url || !cfg.token || !cfg.userName) {
@@ -911,10 +966,10 @@
       if (!cfg.url || !cfg.token) {
         document.getElementById('historyList').innerHTML = '<span style="color: var(--muted)">הזן פרטים בהגדרות כדי לטעון נתונים.</span>';
       } else {
-        fetchRecords();
+        fetchRecords().then(() => checkScheduledNotifications());
       }
     } else {
-      fetchRecords();
+      fetchRecords().then(() => checkScheduledNotifications());
     }
   });
 
@@ -936,9 +991,30 @@
   }
 
   function selectDifficulty(val) {
-    selectedDifficulty = val;
-    document.querySelectorAll('.pill').forEach(p => {
-      p.classList.toggle('active', p.dataset.val === val);
+    selectedDifficulty = (selectedDifficulty === val) ? '' : val;
+    document.querySelectorAll('#difficultyGroup .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.val === selectedDifficulty);
+    });
+  }
+
+  function setDifficultyExact(val) {
+    selectedDifficulty = val || '';
+    document.querySelectorAll('#difficultyGroup .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.val === selectedDifficulty);
+    });
+  }
+
+  function selectNightWakings(val) {
+    selectedNightWakings = (selectedNightWakings === val) ? '' : val;
+    document.querySelectorAll('#nightWakingsGroup .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.val === selectedNightWakings);
+    });
+  }
+
+  function setNightWakingsExact(val) {
+    selectedNightWakings = val || '';
+    document.querySelectorAll('#nightWakingsGroup .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.val === selectedNightWakings);
     });
   }
 
@@ -1016,18 +1092,18 @@
           byDate[cleanDate] = {
             date: cleanDate,
             wakeUpTime: normalizeTimeStr(r.wakeUpTime) || existing.wakeUpTime || '',
+            nightWakings: normalizeNightWakingsEnum(r.nightWakings) || existing.nightWakings || '',
             napStart: normalizeTimeStr(r.napStart) || existing.napStart || '',
             napDurationMinutes: r.napDurationMinutes !== '' && r.napDurationMinutes !== undefined ? r.napDurationMinutes : (existing.napDurationMinutes || ''),
             afternoonActivity: r.afternoonActivity || existing.afternoonActivity || '',
             bedTime: normalizeTimeStr(r.bedTime) || existing.bedTime || '',
-            sleepDifficulty: r.sleepDifficulty || existing.sleepDifficulty || '',
+            sleepDifficulty: normalizeDifficultyEnum(r.sleepDifficulty) || existing.sleepDifficulty || '',
             bedtimeDurationMinutes: r.bedtimeDurationMinutes !== '' && r.bedtimeDurationMinutes !== undefined ? r.bedtimeDurationMinutes : (existing.bedtimeDurationMinutes || ''),
             notes: r.notes || existing.notes || ''
           };
         });
         allRecords = Object.values(byDate);
 
-        // מיזוג תגיות מהגיליון אם הוחזרו
         if (Array.isArray(json.tags) && json.tags.length > 0) {
           const merged = Array.from(new Set([...DEFAULT_TAGS, ...availableTags, ...json.tags.map(t => String(t).trim()).filter(Boolean)]));
           availableTags = merged;
@@ -1052,13 +1128,14 @@
     const record = allRecords.find(r => r.date === selectedDate);
 
     document.getElementById('wakeUpTime').value = record ? (record.wakeUpTime || '') : '';
+    setNightWakingsExact(record ? record.nightWakings : '');
     document.getElementById('napStart').value = record ? (record.napStart || '') : '';
     document.getElementById('napDurationMinutes').value = record ? (record.napDurationMinutes || '') : '';
     document.getElementById('afternoonActivity').value = record ? (record.afternoonActivity || '') : '';
     document.getElementById('bedTime').value = record ? (record.bedTime || '') : '';
     document.getElementById('bedtimeDurationMinutes').value = record ? (record.bedtimeDurationMinutes || '') : '';
     document.getElementById('notes').value = record ? (record.notes || '') : '';
-    selectDifficulty(record ? (record.sleepDifficulty || '') : '');
+    setDifficultyExact(record ? record.sleepDifficulty : '');
     renderTags();
   }
 
@@ -1086,6 +1163,7 @@
       updatedBy: cfg.userName,
       date: document.getElementById('dateInput').value,
       wakeUpTime: document.getElementById('wakeUpTime').value,
+      nightWakings: selectedNightWakings,
       napStart: document.getElementById('napStart').value,
       napDurationMinutes: document.getElementById('napDurationMinutes').value,
       afternoonActivity: document.getElementById('afternoonActivity').value,
@@ -1127,11 +1205,16 @@
 
     const sorted = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 7);
     container.innerHTML = sorted.map(r => {
+      const wakingsLabel = formatNightWakingsShort(r.nightWakings);
+      const wakeText = r.wakeUpTime
+        ? `${r.wakeUpTime}${wakingsLabel ? ` (לילה: ${wakingsLabel})` : ''}`
+        : (wakingsLabel ? `לילה: ${wakingsLabel}` : '-');
       const napText = r.napStart
         ? `${r.napStart}${r.napDurationMinutes ? ` (${r.napDurationMinutes} דק׳)` : ''}`
         : (r.napDurationMinutes ? `${r.napDurationMinutes} דק׳` : '-');
-      const diffText = r.sleepDifficulty
-        ? `${r.sleepDifficulty}${r.bedtimeDurationMinutes ? ` (${r.bedtimeDurationMinutes} דק׳)` : ''}`
+      const diffLabel = formatDifficultyShort(r.sleepDifficulty);
+      const diffText = diffLabel
+        ? `${diffLabel}${r.bedtimeDurationMinutes ? ` (${r.bedtimeDurationMinutes} דק׳)` : ''}`
         : (r.bedtimeDurationMinutes ? `${r.bedtimeDurationMinutes} דק׳` : '-');
 
       return `
@@ -1141,7 +1224,7 @@
             <span class="history-edit-hint">לחץ לעריכה ✏️</span>
           </div>
           <div class="history-grid">
-            <div class="history-cell">☀️ קימה: <b>${r.wakeUpTime || '-'}</b></div>
+            <div class="history-cell">☀️ קימה: <b>${wakeText}</b></div>
             <div class="history-cell">😴 שנ"צ: <b>${napText}</b></div>
             <div class="history-cell">🌙 שינה: <b>${r.bedTime || '-'}</b></div>
             <div class="history-cell">📊 הרדמה: <b>${diffText}</b></div>
@@ -1191,14 +1274,12 @@
       return;
     }
 
-    // חישובי ממוצעים
     const wakeMins = records.map(r => timeToMinutes(r.wakeUpTime)).filter(v => v !== null);
     const avgWake = wakeMins.length ? minutesToTime(wakeMins.reduce((a, b) => a + b, 0) / wakeMins.length) : '-';
 
     const napDurs = records.map(r => Number(r.napDurationMinutes)).filter(v => v > 0);
     const avgNap = napDurs.length ? `${Math.round(napDurs.reduce((a, b) => a + b, 0) / napDurs.length)} דק׳` : '-';
 
-    // עבור שעת הירדמות: אם נרדם אחרי חצות (למשל 00:15), מוסיפים 1440 לחישוב ממוצע תקין
     const bedMins = records.map(r => {
       const m = timeToMinutes(r.bedTime);
       if (m === null) return null;
@@ -1228,18 +1309,25 @@
       </div>
     `;
 
-    // תובנות וקורלציות
     const insights = [];
 
-    // 1. התפלגות קושי הרדמה
+    // 1. התפלגות קושי הרדמה (Enum)
     const diffs = records.map(r => r.sleepDifficulty).filter(Boolean);
     if (diffs.length > 0) {
-      const easyCount = diffs.filter(d => d === 'קלה').length;
+      const easyCount = diffs.filter(d => d === SLEEP_DIFFICULTY_ENUM.EASY.key).length;
       const pct = Math.round((easyCount / diffs.length) * 100);
       insights.push(`😊 <b>הרדמות קלות:</b> ${easyCount} מתוך ${diffs.length} ערבים (${pct}%) הסתיימו בהרדמה קלה.`);
     }
 
-    // 2. השפעת אורך שנ"צ על משך ההרדמה בערב
+    // 2. לילות רצופים (Enum: NIGHT_WAKINGS_ENUM.NONE)
+    const wakingsList = records.map(r => r.nightWakings).filter(Boolean);
+    if (wakingsList.length > 0) {
+      const zeroCount = wakingsList.filter(v => v === NIGHT_WAKINGS_ENUM.NONE.key).length;
+      const pctZero = Math.round((zeroCount / wakingsList.length) * 100);
+      insights.push(`😴 <b>רציפות שינה:</b> ${zeroCount} מתוך ${wakingsList.length} לילות (${pctZero}%) עברו ללא התעוררויות.`);
+    }
+
+    // 3. השפעת אורך שנ"צ על משך ההרדמה בערב
     const longNapBedDurs = records
       .filter(r => Number(r.napDurationMinutes) >= 90 && Number(r.bedtimeDurationMinutes) > 0)
       .map(r => Number(r.bedtimeDurationMinutes));
@@ -1250,10 +1338,10 @@
     if (longNapBedDurs.length > 0 && shortNapBedDurs.length > 0) {
       const avgLong = Math.round(longNapBedDurs.reduce((a, b) => a + b, 0) / longNapBedDurs.length);
       const avgShort = Math.round(shortNapBedDurs.reduce((a, b) => a + b, 0) / shortNapBedDurs.length);
-      insights.push(`😴 <b>קשר בין שנ"צ להרדמה:</b> כשדין ישן 90 דק׳ ומעלה בצהריים, ההרדמה אורכת בממוצע <b>${avgLong} דק׳</b>, לעומת <b>${avgShort} דק׳</b> בימים עם שנ"צ קצר יותר.`);
+      insights.push(`📊 <b>קשר בין שנ"צ להרדמה:</b> כשדין ישן 90 דק׳ ומעלה בצהריים, ההרדמה אורכת בממוצע <b>${avgLong} דק׳</b>, לעומת <b>${avgShort} דק׳</b> בימים עם שנ"צ קצר יותר.`);
     }
 
-    // 3. הפעילות הנפוצה ביותר אחה"צ
+    // 4. הפעילות הנפוצה ביותר אחה"צ
     const tagCounts = {};
     records.forEach(r => {
       if (!r.afternoonActivity) return;
@@ -1274,7 +1362,7 @@
     insightsList.innerHTML = insights.map(txt => `<div class="insight-row">${txt}</div>`).join('');
   }
 
-  // --- התראות ---
+  // --- התראות מותנות חכמות ---
   function checkNotificationUI() {
     if (!('Notification' in window)) return;
     const banner = document.getElementById('notifBanner');
@@ -1323,30 +1411,54 @@
       .filter(p => p.enabled)
       .map(p => p.time);
     const msg = activeTimes.length
-      ? `התזכורות הפעילות במכשיר זה: ${activeTimes.join(', ')}.`
+      ? `התזכורות החכמות הפעילות במכשיר זה: ${activeTimes.join(', ')} (יקפצו רק אם החלק ביום עדיין ריק).`
       : 'כל התזכורות כבויות כרגע בהגדרות.';
-    sendNotification('התראות פעילות! 🔔', msg, 'test-notif');
+    sendNotification('התראות חכמות פעילות! 🔔', msg, 'test-notif');
   }
 
-  function checkScheduledNotifications() {
+  function isPartAlreadyFilled(partId, todayRecord) {
+    if (!todayRecord) return false;
+    if (partId === 'morning') {
+      return Boolean(todayRecord.wakeUpTime || todayRecord.nightWakings);
+    }
+    if (partId === 'afternoon') {
+      return Boolean(todayRecord.napStart || todayRecord.napDurationMinutes || todayRecord.afternoonActivity);
+    }
+    if (partId === 'evening') {
+      return Boolean(todayRecord.bedTime || todayRecord.sleepDifficulty || todayRecord.bedtimeDurationMinutes);
+    }
+    return false;
+  }
+
+  async function checkScheduledNotifications() {
     if (Notification.permission !== 'granted') return;
     const now = new Date();
     const todayStr = getLocalTodayStr();
     const currentTotalMinutes = now.getHours() * 60 + now.getMinutes();
     const prefs = getNotifPrefs();
 
-    ['morning', 'afternoon', 'evening'].forEach(id => {
+    const dueParts = ['morning', 'afternoon', 'evening'].filter(id => {
       const item = prefs[id];
-      if (!item || !item.enabled || !item.time) return;
-
+      if (!item || !item.enabled || !item.time) return false;
       const [h, m] = item.time.split(':').map(Number);
       const targetTotalMinutes = h * 60 + m;
       const diff = currentTotalMinutes - targetTotalMinutes;
-
       const isTimeWindow = diff >= 0 && diff <= 15;
       const sentKey = `notif_sent_${todayStr}_${id}_${item.time}`;
+      return isTimeWindow && !localStorage.getItem(sentKey);
+    });
 
-      if (isTimeWindow && !localStorage.getItem(sentKey)) {
+    if (!dueParts.length) return;
+
+    await fetchRecords();
+    const todayRecord = allRecords.find(r => r.date === todayStr);
+
+    dueParts.forEach(id => {
+      const item = prefs[id];
+      const sentKey = `notif_sent_${todayStr}_${id}_${item.time}`;
+      if (isPartAlreadyFilled(id, todayRecord)) {
+        localStorage.setItem(sentKey, 'skipped_already_filled');
+      } else {
         sendNotification(item.title, item.body, sentKey);
         localStorage.setItem(sentKey, 'true');
       }
