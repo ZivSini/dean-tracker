@@ -1,5 +1,5 @@
-const CACHE_NAME = 'dean-tracker-v3';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'dean-tracker-v4';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -40,8 +40,8 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'TRIGGER_NOTIFICATION') {
     self.registration.showNotification(event.data.title, {
       body: event.data.body,
-      icon: 'https://cdn-icons-png.flaticon.com/512/3081/3081840.png',
-      badge: 'https://cdn-icons-png.flaticon.com/512/3081/3081840.png',
+      icon: './icon.png',
+      badge: './icon.png',
       vibrate: [200, 100, 200],
       tag: event.data.tag
     });
