@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dean-tracker-v12';
+const CACHE_NAME = 'dean-tracker-v13';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png', './badge.png'];
 
 self.addEventListener('install', (event) => {
