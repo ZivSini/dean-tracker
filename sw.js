@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dean-tracker-v13';
+const CACHE_NAME = 'dean-tracker-v15';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png', './badge.png'];
 
 self.addEventListener('install', (event) => {
@@ -45,5 +45,17 @@ self.addEventListener('message', (event) => {
       vibrate: [200, 100, 200],
       tag: event.data.tag
     });
+  }
+});
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'dean-daily-reminders') {
+    event.waitUntil(
+      clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+        if (clientList.length > 0) {
+          clientList.forEach(c => c.postMessage({ type: 'RUN_SCHEDULE_CHECK' }));
+        }
+      })
+    );
   }
 });

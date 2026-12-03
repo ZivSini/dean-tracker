@@ -826,7 +826,7 @@
 
     const chipsHtml = availableTags.map(tag => {
       const isSelected = currentTokens.includes(tag);
-      return `<span class="tag-chip ${isSelected ? 'selected' : ''}" onclick="toggleTag('${tag.replace(/'/g, "\'")}')">${tag}</span>`;
+      return `<span class="tag-chip ${isSelected ? 'selected' : ''}" onclick="toggleTag('${tag.replace(/'/g, "'")}')">${tag}</span>`;
     }).join('');
 
     container.innerHTML = `${chipsHtml}<span class="tag-chip add-tag-btn" onclick="toggleAddTagBox()">+ תגית</span>`;
@@ -948,7 +948,13 @@
     document.getElementById('dateInput').value = getLocalTodayStr();
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
+      navigator.serviceWorker.register('./sw.js').then(async (reg) => {
+        if ('periodicSync' in reg) {
+          try {
+            await reg.periodicSync.register('dean-daily-reminders', { minInterval: 15 * 60 * 1000 });
+          } catch (e) {}
+        }
+      });
     }
 
     renderEnumPills();
@@ -975,9 +981,17 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      fetchRecords();
+      fetchRecords().then(() => checkScheduledNotifications());
     }
   });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'RUN_SCHEDULE_CHECK') {
+        checkScheduledNotifications();
+      }
+    });
+  }
 
   function manualRefresh() {
     const statusMsg = document.getElementById('statusMsg');
@@ -1071,7 +1085,7 @@
     updateCardHeaders();
     checkNotificationUI();
     closeSettings();
-    fetchRecords();
+    fetchRecords().then(() => checkScheduledNotifications());
   }
 
   async function fetchRecords() {
@@ -1311,7 +1325,6 @@
 
     const insights = [];
 
-    // 1. התפלגות קושי הרדמה (Enum)
     const diffs = records.map(r => r.sleepDifficulty).filter(Boolean);
     if (diffs.length > 0) {
       const easyCount = diffs.filter(d => d === SLEEP_DIFFICULTY_ENUM.EASY.key).length;
@@ -1319,7 +1332,6 @@
       insights.push(`😊 <b>הרדמות קלות:</b> ${easyCount} מתוך ${diffs.length} ערבים (${pct}%) הסתיימו בהרדמה קלה.`);
     }
 
-    // 2. לילות רצופים (Enum: NIGHT_WAKINGS_ENUM.NONE)
     const wakingsList = records.map(r => r.nightWakings).filter(Boolean);
     if (wakingsList.length > 0) {
       const zeroCount = wakingsList.filter(v => v === NIGHT_WAKINGS_ENUM.NONE.key).length;
@@ -1327,7 +1339,6 @@
       insights.push(`😴 <b>רציפות שינה:</b> ${zeroCount} מתוך ${wakingsList.length} לילות (${pctZero}%) עברו ללא התעוררויות.`);
     }
 
-    // 3. השפעת אורך שנ"צ על משך ההרדמה בערב
     const longNapBedDurs = records
       .filter(r => Number(r.napDurationMinutes) >= 90 && Number(r.bedtimeDurationMinutes) > 0)
       .map(r => Number(r.bedtimeDurationMinutes));
@@ -1341,7 +1352,6 @@
       insights.push(`📊 <b>קשר בין שנ"צ להרדמה:</b> כשדין ישן 90 דק׳ ומעלה בצהריים, ההרדמה אורכת בממוצע <b>${avgLong} דק׳</b>, לעומת <b>${avgShort} דק׳</b> בימים עם שנ"צ קצר יותר.`);
     }
 
-    // 4. הפעילות הנפוצה ביותר אחה"צ
     const tagCounts = {};
     records.forEach(r => {
       if (!r.afternoonActivity) return;
@@ -1362,7 +1372,7 @@
     insightsList.innerHTML = insights.map(txt => `<div class="insight-row">${txt}</div>`).join('');
   }
 
-  // --- התראות מותנות חכמות ---
+  // --- התראות מותנות חכמות (ללא מגבלת 15 דקות + בדיקה בכל כניסה) ---
   function checkNotificationUI() {
     if (!('Notification' in window)) return;
     const banner = document.getElementById('notifBanner');
@@ -1442,10 +1452,9 @@
       if (!item || !item.enabled || !item.time) return false;
       const [h, m] = item.time.split(':').map(Number);
       const targetTotalMinutes = h * 60 + m;
-      const diff = currentTotalMinutes - targetTotalMinutes;
-      const isTimeWindow = diff >= 0 && diff <= 15;
+      const isPastTarget = currentTotalMinutes >= targetTotalMinutes;
       const sentKey = `notif_sent_${todayStr}_${id}_${item.time}`;
-      return isTimeWindow && !localStorage.getItem(sentKey);
+      return isPastTarget && !localStorage.getItem(sentKey);
     });
 
     if (!dueParts.length) return;
