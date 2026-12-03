@@ -2,10 +2,12 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>סדר היום של דין</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#2C5E4F" />
+  <meta name="theme-color" content="#FAF7F2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -46,21 +48,27 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html {
+      background: var(--bg);
+      min-height: 100%;
+    }
+
     body {
       margin: 0;
       background: var(--bg);
       color: var(--text-main);
-      padding-bottom: 100px;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      min-height: 100vh;
       line-height: 1.45;
     }
 
     /* כותרת עליונה נקייה בגוון הרקע עם קו תחתון עדין */
     header {
-      background: rgba(250, 247, 242, 0.92);
+      background: rgba(250, 247, 242, 0.94);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 18px;
+      padding: calc(12px + env(safe-area-inset-top)) 18px 12px 18px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -126,6 +134,38 @@
       padding: 16px 16px;
     }
 
+    /* טאבים מעודנים (3 טאבים: מעקב יומי, ימים אחרונים, תובנות) */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text-main);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(35, 32, 28, 0.08);
+    }
+
     /* סרגל תאריך מהיר (היום / אתמול / בחירה) */
     .date-strip {
       background: var(--surface);
@@ -167,11 +207,38 @@
       position: relative;
     }
 
-    .date-human {
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--accent);
+    .date-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
       margin-bottom: 1px;
+    }
+
+    .date-human {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .btn-today-jump {
+      display: none;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid #C2D8CE;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.35;
+      transition: background 0.15s;
+    }
+    .btn-today-jump.visible {
+      display: inline-block;
+    }
+    .btn-today-jump:active {
+      background: #D4E5DC;
     }
 
     .date-strip input[type="date"] {
@@ -184,37 +251,6 @@
       text-align: center;
       width: auto;
       cursor: pointer;
-    }
-
-    /* טאבים מעודנים */
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 16px;
-    }
-
-    .tab-btn {
-      border: none;
-      background: transparent;
-      padding: 9px;
-      border-radius: 9px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .tab-btn.active {
-      background: var(--surface);
-      color: var(--text-main);
-      font-weight: 700;
-      box-shadow: 0 1px 3px rgba(35, 32, 28, 0.08);
     }
 
     .banner {
@@ -458,17 +494,15 @@
     .waking-pill.active[data-val="TWICE"] { background: #FDF3E2; border-color: #C47F17; color: #8A5608; }
     .waking-pill.active[data-val="MULTIPLE"] { background: #FBEAE8; border-color: #B84A39; color: #8C3224; }
 
-    /* סרגל שמירה קבוע בתחתית המסך */
+    /* סרגל שמירה קבוע בתחתית המסך — מותאם ל-safe-area ולתחתית המסך */
     .sticky-save-bar {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(250, 247, 242, 0.94);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: var(--bg);
       border-top: 1px solid var(--border);
-      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
       z-index: 30;
     }
 
@@ -506,12 +540,12 @@
       min-height: 16px;
     }
 
-    /* כרטיסי היסטוריה */
+    /* כרטיסי היסטוריה בטאב "ימים אחרונים" */
     .history-card {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 13px;
-      padding: 12px 14px;
+      padding: 13px 14px;
       margin-bottom: 10px;
       cursor: pointer;
       transition: border-color 0.15s, background 0.15s;
@@ -532,11 +566,11 @@
     .history-date-label {
       font-weight: 700;
       color: var(--text-main);
-      font-size: 0.92rem;
+      font-size: 0.94rem;
     }
 
     .history-edit-hint {
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       color: var(--accent);
       font-weight: 600;
     }
@@ -545,7 +579,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px 12px;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       color: var(--text-secondary);
     }
 
@@ -567,9 +601,15 @@
       margin-top: 8px;
       padding-top: 6px;
       border-top: 1px dashed var(--border);
-      font-size: 0.83rem;
+      font-size: 0.84rem;
       color: var(--text-secondary);
       line-height: 1.35;
+    }
+
+    .history-notes {
+      margin-top: 4px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
     }
 
     /* תובנות וסטטיסטיקות */
@@ -735,21 +775,25 @@
     <button onclick="requestNotifPermission()">הפעל</button>
   </div>
 
-  <!-- ניווט טאבים -->
+  <!-- ניווט 3 טאבים -->
   <div class="tabs">
     <button class="tab-btn active" id="tabDailyBtn" onclick="switchTab('daily')">מעקב יומי</button>
-    <button class="tab-btn" id="tabInsightsBtn" onclick="switchTab('insights')">תובנות ודפוסים</button>
+    <button class="tab-btn" id="tabHistoryBtn" onclick="switchTab('history')">ימים אחרונים</button>
+    <button class="tab-btn" id="tabInsightsBtn" onclick="switchTab('insights')">תובנות</button>
   </div>
 
   <!-- טאב 1: מעקב יומי -->
   <div id="dailyView">
     <div class="date-strip">
-      <button type="button" class="date-nav-btn" onclick="shiftDate(-1)" title="יום קודם">›</button>
+      <button type="button" class="date-nav-btn" onclick="shiftDate(-1)" title="יום קודם">‹</button>
       <div class="date-center">
-        <span class="date-human" id="dateHumanLabel">היום</span>
+        <div class="date-top-row">
+          <span class="date-human" id="dateHumanLabel">היום</span>
+          <button type="button" class="btn-today-jump" id="backToTodayBtn" onclick="goToToday()">חזור להיום</button>
+        </div>
         <input type="date" id="dateInput" onchange="onDateChange()" />
       </div>
-      <button type="button" class="date-nav-btn" onclick="shiftDate(1)" title="יום הבא">‹</button>
+      <button type="button" class="date-nav-btn" onclick="shiftDate(1)" title="יום הבא">›</button>
     </div>
 
     <!-- בוקר -->
@@ -852,19 +896,22 @@
         <input type="text" id="notes" placeholder="מצב רוח, שיניים, חריגים..." />
       </div>
     </div>
+  </div>
 
-    <!-- היסטוריה -->
+  <!-- טאב 2: ימים אחרונים -->
+  <div id="historyView" style="display: none;">
     <div class="card">
       <div class="card-header">
         <div class="card-title-group">
           <h2 class="card-title">ימים אחרונים</h2>
         </div>
+        <span class="reminder-badge" id="historyCountBadge"></span>
       </div>
       <div id="historyList">טוען נתונים...</div>
     </div>
   </div>
 
-  <!-- טאב 2: תובנות וסטטיסטיקות -->
+  <!-- טאב 3: תובנות וסטטיסטיקות -->
   <div id="insightsView" style="display: none;">
     <div class="stats-period-bar">
       <button class="period-btn active" id="period7Btn" onclick="setStatsPeriod(7)">7 ימים</button>
@@ -1169,9 +1216,12 @@
     const val = document.getElementById('dateInput').value;
     const today = getLocalTodayStr();
     const labelEl = document.getElementById('dateHumanLabel');
+    const backBtn = document.getElementById('backToTodayBtn');
     if (val === today) {
       labelEl.innerText = 'היום';
+      if (backBtn) backBtn.classList.remove('visible');
     } else {
+      if (backBtn) backBtn.classList.add('visible');
       const [ty, tm, td] = today.split('-').map(Number);
       const [vy, vm, vd] = val.split('-').map(Number);
       const diffDays = Math.round((new Date(vy, vm - 1, vd) - new Date(ty, tm - 1, td)) / 86400000);
@@ -1179,6 +1229,11 @@
       else if (diffDays === 1) labelEl.innerText = 'מחר';
       else labelEl.innerText = formatHebrewDate(val).split(',')[0];
     }
+  }
+
+  function goToToday() {
+    document.getElementById('dateInput').value = getLocalTodayStr();
+    onDateChange();
   }
 
   function shiftDate(deltaDays) {
@@ -1273,16 +1328,21 @@
     }
   }
 
-  // --- טאבים ---
+  // --- ניווט טאבים (מעקב יומי / ימים אחרונים / תובנות) ---
   function switchTab(tab) {
-    const isDaily = tab === 'daily';
-    document.getElementById('dailyView').style.display = isDaily ? 'block' : 'none';
-    document.getElementById('insightsView').style.display = isDaily ? 'none' : 'block';
-    document.getElementById('stickySaveBar').style.display = isDaily ? 'block' : 'none';
-    document.getElementById('tabDailyBtn').classList.toggle('active', isDaily);
-    document.getElementById('tabInsightsBtn').classList.toggle('active', !isDaily);
+    document.getElementById('dailyView').style.display = tab === 'daily' ? 'block' : 'none';
+    document.getElementById('historyView').style.display = tab === 'history' ? 'block' : 'none';
+    document.getElementById('insightsView').style.display = tab === 'insights' ? 'block' : 'none';
 
-    if (!isDaily) {
+    document.getElementById('stickySaveBar').style.display = tab === 'daily' ? 'block' : 'none';
+
+    document.getElementById('tabDailyBtn').classList.toggle('active', tab === 'daily');
+    document.getElementById('tabHistoryBtn').classList.toggle('active', tab === 'history');
+    document.getElementById('tabInsightsBtn').classList.toggle('active', tab === 'insights');
+
+    if (tab === 'history') {
+      renderHistory();
+    } else if (tab === 'insights') {
       renderInsights();
     }
   }
@@ -1488,7 +1548,6 @@
             ? Number(r.napDurationMinutes)
             : (existing.napDurationMinutes || '');
 
-          // תאימות לאחור: אם יש napStart ו-napDurationMinutes אך אין napEnd, מחשב את napEnd
           if (!napEnd && napStart && napDur > 0) {
             const startM = timeToMinutes(napStart);
             if (startM !== null) {
@@ -1551,6 +1610,7 @@
   function editHistoryDate(dateStr) {
     document.getElementById('dateInput').value = dateStr;
     onDateChange();
+    switchTab('daily');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1612,12 +1672,16 @@
 
   function renderHistory() {
     const container = document.getElementById('historyList');
+    const countBadge = document.getElementById('historyCountBadge');
     if (!allRecords.length) {
+      countBadge.innerText = '';
       container.innerHTML = '<span style="color: var(--text-muted)">עדיין אין רשומות.</span>';
       return;
     }
 
-    const sorted = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 7);
+    const sorted = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 14);
+    countBadge.innerText = `${sorted.length} אחרונים`;
+
     container.innerHTML = sorted.map(r => {
       const wakingsLabel = formatNightWakingsShort(r.nightWakings);
       const wakeText = r.wakeUpTime
@@ -1652,6 +1716,7 @@
             <div class="history-cell">הרדמה: <b>${diffText}</b></div>
           </div>
           ${r.afternoonActivity ? `<div class="history-activity">אחה״צ: ${r.afternoonActivity}</div>` : ''}
+          ${r.notes ? `<div class="history-notes">הערות: ${r.notes}</div>` : ''}
         </div>
       `;
     }).join('');
