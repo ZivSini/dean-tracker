@@ -3,8 +3,8 @@
   "short_name": "היום של דין",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#2563eb",
+  "background_color": "#FAF7F2",
+  "theme_color": "#2C5E4F",
   "dir": "rtl",
   "lang": "he",
   "icons": [

@@ -5,128 +5,307 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>סדר היום של דין</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#2C5E4F" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --primary-light: #eff6ff;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --success: #16a34a;
-      --warning: #ea580c;
+      /* פלטת צבעים חמה, טבעית ואורגנית (Warm Linen & Botanical Sage) */
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-subtle: #F4EFE6;
+      --surface-warm: #EFE8DC;
+      --text-main: #23201C;
+      --text-secondary: #686056;
+      --text-muted: #968D82;
+      --border: #E5DDD0;
+      --border-strong: #D4C8B8;
+
+      /* גווני דגש */
+      --accent: #2C5E4F;
+      --accent-hover: #21483C;
+      --accent-soft: #E6EFEA;
+      --accent-text: #1E4438;
+
+      /* תתי-גוונים לשלבי היום */
+      --morning-accent: #C87D32;
+      --morning-soft: #FDF3E7;
+      --afternoon-accent: #3F7A68;
+      --afternoon-soft: #E8F2EE;
+      --evening-accent: #4A5578;
+      --evening-soft: #ECEEF5;
+
+      --success: #2E6F40;
+      --danger: #B84A39;
     }
 
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 96px; }
+    * {
+      box-sizing: border-box;
+      font-family: 'Heebo', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
 
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text-main);
+      padding-bottom: 100px;
+      line-height: 1.45;
+    }
+
+    /* כותרת עליונה נקייה בגוון הרקע עם קו תחתון עדין */
     header {
-      background: var(--primary);
-      color: white;
+      background: rgba(250, 247, 242, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
       padding: 14px 18px;
       position: sticky;
       top: 0;
       z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 520px;
+      margin: 0 auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
     }
 
-    header h1 { margin: 0; font-size: 1.2rem; }
-    .header-actions { display: flex; gap: 6px; }
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    header h1 {
+      margin: 0;
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 1.42rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
     .icon-btn {
-      background: rgba(255,255,255,0.2);
-      border: none;
-      color: white;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
       padding: 7px 11px;
-      border-radius: 8px;
-      font-size: 0.85rem;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:active {
+      background: var(--surface-subtle);
+      transform: scale(0.97);
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px 16px;
+    }
+
+    /* סרגל תאריך מהיר (היום / אתמול / בחירה) */
+    .date-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .date-nav-btn {
+      background: var(--surface-subtle);
+      border: none;
+      color: var(--text-main);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .date-nav-btn:active {
+      background: var(--surface-warm);
+    }
+
+    .date-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .date-human {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 1px;
+    }
+
+    .date-strip input[type="date"] {
+      border: none;
+      background: transparent;
+      padding: 2px 4px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: center;
+      width: auto;
       cursor: pointer;
     }
-    .icon-btn:active { background: rgba(255,255,255,0.32); }
 
-    .container { max-width: 540px; margin: 0 auto; padding: 14px 16px; }
-
-    /* טאבים עליונים */
+    /* טאבים מעודנים */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: #e2e8f0;
+      gap: 6px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
       padding: 4px;
       border-radius: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
+
     .tab-btn {
       border: none;
       background: transparent;
-      padding: 10px;
+      padding: 9px;
       border-radius: 9px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #475569;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
       cursor: pointer;
-      transition: all 0.15s;
+      transition: all 0.15s ease;
     }
+
     .tab-btn.active {
-      background: white;
-      color: var(--primary-dark);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      background: var(--surface);
+      color: var(--text-main);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(35, 32, 28, 0.08);
     }
 
     .banner {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
+      background: var(--morning-soft);
+      border: 1px solid #EBD4B7;
       border-radius: 12px;
-      padding: 12px 16px;
+      padding: 11px 14px;
       margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
+      color: #6B441A;
     }
 
     .banner button {
-      background: var(--primary);
+      background: var(--morning-accent);
       color: white;
       border: none;
-      padding: 8px 14px;
+      padding: 7px 13px;
       border-radius: 8px;
       font-weight: 600;
+      font-size: 0.82rem;
       white-space: nowrap;
       cursor: pointer;
     }
 
+    /* כרטיסי שלבי היום */
     .card {
-      background: var(--card);
-      border-radius: 16px;
-      padding: 16px 18px;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 18px;
       margin-bottom: 14px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
       border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(35, 32, 28, 0.03);
     }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--surface-subtle);
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .stage-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .stage-morning .stage-dot { background: var(--morning-accent); }
+    .stage-afternoon .stage-dot { background: var(--afternoon-accent); }
+    .stage-evening .stage-dot { background: var(--evening-accent); }
 
     .card-title {
       font-size: 1.02rem;
       font-weight: 700;
-      margin: 0 0 12px 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      color: var(--primary-dark);
+      margin: 0;
+      color: var(--text-main);
     }
 
-    .field { margin-bottom: 14px; }
-    .field:last-child { margin-bottom: 0; }
-    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    .reminder-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface-subtle);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
 
-    input[type="date"],
+    .field { margin-bottom: 15px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+
     input[type="time"],
     input[type="number"],
     input[type="url"],
@@ -136,12 +315,20 @@
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 1rem;
-      background: #f8fafc;
+      border-radius: 11px;
+      font-size: 0.98rem;
+      color: var(--text-main);
+      background: var(--bg);
+      transition: border-color 0.15s, background 0.15s;
     }
 
-    textarea { resize: vertical; min-height: 68px; }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    textarea { resize: vertical; min-height: 64px; }
 
     /* שורת שעה + כפתור עכשיו */
     .time-with-now {
@@ -149,24 +336,29 @@
       gap: 6px;
       align-items: stretch;
     }
+
     .time-with-now input[type="time"] {
       flex: 1;
       min-width: 0;
     }
+
     .btn-now {
-      background: var(--primary-light);
-      color: var(--primary-dark);
-      border: 1px solid #bfdbfe;
-      border-radius: 10px;
-      padding: 0 10px;
-      font-size: 0.82rem;
+      background: var(--surface-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0 11px;
+      font-size: 0.8rem;
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
-      transition: background 0.15s;
+      transition: all 0.15s;
     }
+
     .btn-now:active {
-      background: #dbeafe;
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
     }
 
     /* תגיות פעילות אחה"צ */
@@ -174,78 +366,97 @@
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
-      margin-top: 8px;
+      margin-top: 9px;
     }
+
     .tag-chip {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      color: #334155;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
       padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s;
       user-select: none;
     }
+
     .tag-chip.selected {
-      background: #dbeafe;
-      border-color: var(--primary);
-      color: var(--primary-dark);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
     }
+
     .tag-chip.add-tag-btn {
-      background: #ffffff;
-      border: 1px dashed #94a3b8;
-      color: var(--primary);
+      background: transparent;
+      border: 1px dashed var(--border-strong);
+      color: var(--text-secondary);
     }
+
     .add-tag-box {
       display: none;
       gap: 6px;
       margin-top: 8px;
     }
-    .add-tag-box.open {
-      display: flex;
-    }
-    .add-tag-box input {
-      padding: 7px 10px;
-      font-size: 0.9rem;
-    }
+    .add-tag-box.open { display: flex; }
+    .add-tag-box input { padding: 8px 11px; font-size: 0.9rem; }
     .add-tag-box button {
-      background: var(--primary);
+      background: var(--accent);
       color: white;
       border: none;
-      border-radius: 8px;
-      padding: 0 14px;
+      border-radius: 10px;
+      padding: 0 15px;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
     }
 
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 
+    /* חיווי משך שנ"צ מחושב אוטומטית */
+    .nap-duration-hint {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--afternoon-accent);
+      background: var(--afternoon-soft);
+      padding: 6px 11px;
+      border-radius: 8px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nap-duration-hint.visible {
+      display: flex;
+    }
+
+    /* כפתורי בחירה (Pills) */
     .pill-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .pill-group-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .pill-group-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+
     .pill {
       padding: 10px 6px;
       text-align: center;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
-      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--bg);
+      color: var(--text-secondary);
       font-weight: 600;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       cursor: pointer;
       transition: all 0.15s;
       user-select: none;
     }
-    .pill.active[data-val="EASY"] { background: #dcfce7; border-color: #16a34a; color: #15803d; }
-    .pill.active[data-val="MEDIUM"] { background: #fef3c7; border-color: #d97706; color: #b45309; }
-    .pill.active[data-val="HARD"] { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
 
-    /* צבעי כפתורי התעוררויות בלילה (Enum) */
-    .waking-pill.active[data-val="NONE"] { background: #dcfce7; border-color: #16a34a; color: #15803d; }
-    .waking-pill.active[data-val="ONCE"] { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
-    .waking-pill.active[data-val="TWICE"] { background: #fef3c7; border-color: #d97706; color: #b45309; }
-    .waking-pill.active[data-val="MULTIPLE"] { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
+    .pill.active[data-val="EASY"] { background: #E6F2EA; border-color: #2E6F40; color: #1E4D2B; }
+    .pill.active[data-val="MEDIUM"] { background: #FDF3E2; border-color: #C47F17; color: #8A5608; }
+    .pill.active[data-val="HARD"] { background: #FBEAE8; border-color: #B84A39; color: #8C3224; }
+
+    .waking-pill.active[data-val="NONE"] { background: #E6F2EA; border-color: #2E6F40; color: #1E4D2B; }
+    .waking-pill.active[data-val="ONCE"] { background: #E8F0F8; border-color: #3B6E9C; color: #244B6E; }
+    .waking-pill.active[data-val="TWICE"] { background: #FDF3E2; border-color: #C47F17; color: #8A5608; }
+    .waking-pill.active[data-val="MULTIPLE"] { background: #FBEAE8; border-color: #B84A39; color: #8C3224; }
 
     /* סרגל שמירה קבוע בתחתית המסך */
     .sticky-save-bar {
@@ -253,50 +464,62 @@
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
+      background: rgba(250, 247, 242, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
       padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
       z-index: 30;
-      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
     }
+
     .sticky-save-inner {
-      max-width: 540px;
+      max-width: 520px;
       margin: 0 auto;
     }
+
     .btn-save {
       width: 100%;
-      background: var(--primary);
+      background: var(--accent);
       color: white;
       border: none;
       padding: 13px;
       border-radius: 12px;
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+      letter-spacing: 0.01em;
+      transition: background 0.15s, transform 0.1s;
     }
+
+    .btn-save:active {
+      background: var(--accent-hover);
+      transform: scale(0.99);
+    }
+
     .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
     .status-msg {
       text-align: center;
-      margin-top: 5px;
-      font-size: 0.85rem;
+      margin-top: 4px;
+      font-size: 0.82rem;
       font-weight: 600;
-      min-height: 18px;
+      min-height: 16px;
     }
 
     /* כרטיסי היסטוריה */
     .history-card {
-      background: #f8fafc;
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 13px;
       padding: 12px 14px;
       margin-bottom: 10px;
       cursor: pointer;
       transition: border-color 0.15s, background 0.15s;
     }
+
     .history-card:last-child { margin-bottom: 0; }
-    .history-card:active { background: #eff6ff; border-color: #93c5fd; }
+    .history-card:active { background: var(--surface-subtle); border-color: var(--border-strong); }
+
     .history-header {
       display: flex;
       justify-content: space-between;
@@ -305,22 +528,27 @@
       padding-bottom: 6px;
       border-bottom: 1px solid var(--border);
     }
+
     .history-date-label {
       font-weight: 700;
-      color: var(--primary-dark);
-      font-size: 0.95rem;
+      color: var(--text-main);
+      font-size: 0.92rem;
     }
+
     .history-edit-hint {
-      font-size: 0.78rem;
-      color: var(--muted);
+      font-size: 0.76rem;
+      color: var(--accent);
+      font-weight: 600;
     }
+
     .history-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px 12px;
-      font-size: 0.88rem;
-      color: #334155;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
     }
+
     .history-cell {
       display: flex;
       align-items: center;
@@ -329,68 +557,82 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    .history-cell b {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
     .history-activity {
       margin-top: 8px;
       padding-top: 6px;
       border-top: 1px dashed var(--border);
-      font-size: 0.85rem;
-      color: #475569;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
       line-height: 1.35;
     }
 
     /* תובנות וסטטיסטיקות */
     .stats-period-bar {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 14px;
     }
+
     .period-btn {
       flex: 1;
       padding: 8px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: white;
+      background: var(--surface);
       font-weight: 600;
-      font-size: 0.88rem;
-      color: #475569;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
       cursor: pointer;
     }
+
     .period-btn.active {
-      background: var(--primary);
+      background: var(--accent);
       color: white;
-      border-color: var(--primary);
+      border-color: var(--accent);
     }
+
     .kpi-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 14px;
     }
+
     .kpi-box {
-      background: #f8fafc;
+      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 13px;
+      padding: 13px 10px;
       text-align: center;
     }
+
     .kpi-val {
-      font-size: 1.35rem;
-      font-weight: 800;
-      color: var(--primary-dark);
-      margin: 4px 0;
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 1.48rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 4px 0 2px 0;
     }
+
     .kpi-label {
-      font-size: 0.8rem;
-      color: var(--muted);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
       font-weight: 600;
     }
+
     .insight-row {
-      background: #f8fafc;
-      border-right: 4px solid var(--primary);
-      border-radius: 8px;
+      background: var(--bg);
+      border-right: 3px solid var(--accent);
+      border-radius: 9px;
       padding: 10px 12px;
-      margin-bottom: 10px;
-      font-size: 0.9rem;
+      margin-bottom: 9px;
+      font-size: 0.88rem;
+      color: var(--text-main);
       line-height: 1.45;
     }
     .insight-row:last-child { margin-bottom: 0; }
@@ -400,7 +642,8 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(35, 32, 28, 0.55);
+      backdrop-filter: blur(4px);
       z-index: 50;
       align-items: center;
       justify-content: center;
@@ -408,54 +651,62 @@
       overflow-y: auto;
     }
     .modal.open { display: flex; }
+
     .modal-content {
-      background: white;
-      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
       padding: 20px;
       width: 100%;
       max-width: 440px;
       max-height: 90vh;
       overflow-y: auto;
     }
+
     .modal-section-title {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
-      color: var(--primary-dark);
+      color: var(--accent-text);
       margin: 16px 0 8px 0;
       padding-top: 12px;
       border-top: 1px solid var(--border);
     }
+
     .notif-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 10px;
-      background: #f8fafc;
+      margin-bottom: 8px;
+      background: var(--bg);
       padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
     }
+
     .notif-row label {
       margin: 0;
       display: flex;
       align-items: center;
       gap: 8px;
       cursor: pointer;
+      color: var(--text-main);
     }
+
     .notif-row input[type="time"] {
       width: auto;
       padding: 6px 10px;
-      background: white;
+      background: var(--surface);
     }
+
     .btn-share {
       width: 100%;
-      background: #ecfdf5;
-      color: #065f46;
-      border: 1px solid #6ee7b7;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid #C2D8CE;
       padding: 10px;
       border-radius: 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
       margin-top: 6px;
@@ -465,68 +716,100 @@
 <body>
 
 <header>
-  <h1>סדר היום של דין</h1>
-  <div class="header-actions">
-    <button class="icon-btn" onclick="manualRefresh()" title="רענן נתונים">🔄</button>
-    <button class="icon-btn" onclick="testNotification()">🔔 בדיקה</button>
-    <button class="icon-btn" onclick="openSettings()">⚙️ הגדרות</button>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>סדר היום של דין</h1>
+      <span class="brand-sub" id="userGreeting">יומן שינה ופעילות</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="manualRefresh()" title="רענן נתונים">רענן</button>
+      <button class="icon-btn" onclick="testNotification()" title="בדיקת התראות">🔔</button>
+      <button class="icon-btn" onclick="openSettings()" title="הגדרות">⚙️</button>
+    </div>
   </div>
 </header>
 
 <div class="container">
   <div id="notifBanner" class="banner" style="display: none;">
     <span id="notifBannerText">הפעל התראות לתזכורות יומיות</span>
-    <button onclick="requestNotifPermission()">אשר התראות</button>
+    <button onclick="requestNotifPermission()">הפעל</button>
   </div>
 
   <!-- ניווט טאבים -->
   <div class="tabs">
-    <button class="tab-btn active" id="tabDailyBtn" onclick="switchTab('daily')">📝 מעקב יומי</button>
-    <button class="tab-btn" id="tabInsightsBtn" onclick="switchTab('insights')">📊 תובנות ודפוסים</button>
+    <button class="tab-btn active" id="tabDailyBtn" onclick="switchTab('daily')">מעקב יומי</button>
+    <button class="tab-btn" id="tabInsightsBtn" onclick="switchTab('insights')">תובנות ודפוסים</button>
   </div>
 
   <!-- טאב 1: מעקב יומי -->
   <div id="dailyView">
-    <div class="card">
-      <div class="field">
-        <label for="dateInput">תאריך</label>
-        <input type="date" id="dateInput" onchange="loadDateData()" />
+    <div class="date-strip">
+      <button type="button" class="date-nav-btn" onclick="shiftDate(-1)" title="יום קודם">›</button>
+      <div class="date-center">
+        <span class="date-human" id="dateHumanLabel">היום</span>
+        <input type="date" id="dateInput" onchange="onDateChange()" />
       </div>
+      <button type="button" class="date-nav-btn" onclick="shiftDate(1)" title="יום הבא">‹</button>
     </div>
 
-    <div class="card">
-      <h2 class="card-title" id="morningCardTitle">☀️ בוקר (תזכורת 07:00)</h2>
+    <!-- בוקר -->
+    <div class="card stage-morning">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="stage-dot"></span>
+          <h2 class="card-title">בוקר</h2>
+        </div>
+        <span class="reminder-badge" id="morningBadge">07:00</span>
+      </div>
+
       <div class="field">
         <label for="wakeUpTime">שעת התעוררות</label>
         <div class="time-with-now">
           <input type="time" id="wakeUpTime" />
-          <button type="button" class="btn-now" onclick="setNow('wakeUpTime')">עכשיו ⏱️</button>
+          <button type="button" class="btn-now" onclick="setNow('wakeUpTime')">עכשיו</button>
         </div>
       </div>
+
       <div class="field">
-        <label>כמה פעמים התעורר בלילה?</label>
+        <label>התעוררויות בלילה</label>
         <div class="pill-group-4" id="nightWakingsGroup"></div>
       </div>
     </div>
 
-    <div class="card">
-      <h2 class="card-title" id="afternoonCardTitle">🌤️ צהריים ואחר הצהריים (תזכורת 16:00)</h2>
+    <!-- צהריים ואחר הצהריים -->
+    <div class="card stage-afternoon">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="stage-dot"></span>
+          <h2 class="card-title">צהריים ואחר הצהריים</h2>
+        </div>
+        <span class="reminder-badge" id="afternoonBadge">16:00</span>
+      </div>
+
       <div class="row-2 field">
         <div>
-          <label for="napStart">התחלת שנת צהריים</label>
+          <label for="napStart">תחילת שנ״צ</label>
           <div class="time-with-now">
-            <input type="time" id="napStart" />
-            <button type="button" class="btn-now" onclick="setNow('napStart')">עכשיו</button>
+            <input type="time" id="napStart" oninput="updateNapDurationHint()" />
+            <button type="button" class="btn-now" onclick="setNow('napStart'); updateNapDurationHint();">עכשיו</button>
           </div>
         </div>
         <div>
-          <label for="napDurationMinutes">משך שינה (דקות)</label>
-          <input type="number" id="napDurationMinutes" placeholder="למשל: 90" min="0" max="300" />
+          <label for="napEnd">סיום שנ״צ</label>
+          <div class="time-with-now">
+            <input type="time" id="napEnd" oninput="updateNapDurationHint()" />
+            <button type="button" class="btn-now" onclick="setNow('napEnd'); updateNapDurationHint();">עכשיו</button>
+          </div>
         </div>
       </div>
-      <div class="field">
-        <label for="afternoonActivity">מה עשה אחר הצהריים?</label>
-        <textarea id="afternoonActivity" oninput="syncTagSelectionFromText()" placeholder="בחר תגית למטה או כתוב חופשי..."></textarea>
+
+      <div class="nap-duration-hint" id="napDurationHint">
+        <span id="napDurationHintText"></span>
+      </div>
+
+      <div class="field" style="margin-top: 14px;">
+        <label for="afternoonActivity">פעילות אחר הצהריים</label>
+        <textarea id="afternoonActivity" oninput="syncTagSelectionFromText()" placeholder="בחר תגית או כתוב חופשי..."></textarea>
         <div class="tags-wrap" id="tagsContainer"></div>
         <div class="add-tag-box" id="addTagBox">
           <input type="text" id="newTagInput" placeholder="שם התגית החדשה (למשל: ים)" />
@@ -535,8 +818,16 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2 class="card-title" id="eveningCardTitle">🌙 ערב והרדמה (תזכורת 20:30)</h2>
+    <!-- ערב והרדמה -->
+    <div class="card stage-evening">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="stage-dot"></span>
+          <h2 class="card-title">ערב והרדמה</h2>
+        </div>
+        <span class="reminder-badge" id="eveningBadge">20:30</span>
+      </div>
+
       <div class="row-2 field">
         <div>
           <label for="bedTime">שעת הליכה לישון</label>
@@ -550,18 +841,25 @@
           <input type="number" id="bedtimeDurationMinutes" placeholder="למשל: 20" min="0" max="240" />
         </div>
       </div>
+
       <div class="field">
         <label>איך הייתה ההרדמה?</label>
         <div class="pill-group" id="difficultyGroup"></div>
       </div>
+
       <div class="field">
-        <label for="notes">הערות נוספות (אופציונלי)</label>
-        <input type="text" id="notes" placeholder="התעוררויות בלילה, מצב רוח..." />
+        <label for="notes">הערות נוספות</label>
+        <input type="text" id="notes" placeholder="מצב רוח, שיניים, חריגים..." />
       </div>
     </div>
 
+    <!-- היסטוריה -->
     <div class="card">
-      <h2 class="card-title">📅 ימים אחרונים</h2>
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title">ימים אחרונים</h2>
+        </div>
+      </div>
       <div id="historyList">טוען נתונים...</div>
     </div>
   </div>
@@ -569,18 +867,22 @@
   <!-- טאב 2: תובנות וסטטיסטיקות -->
   <div id="insightsView" style="display: none;">
     <div class="stats-period-bar">
-      <button class="period-btn active" id="period7Btn" onclick="setStatsPeriod(7)">7 ימים אחרונים</button>
-      <button class="period-btn" id="period30Btn" onclick="setStatsPeriod(30)">30 ימים אחרונים</button>
+      <button class="period-btn active" id="period7Btn" onclick="setStatsPeriod(7)">7 ימים</button>
+      <button class="period-btn" id="period30Btn" onclick="setStatsPeriod(30)">30 ימים</button>
       <button class="period-btn" id="periodAllBtn" onclick="setStatsPeriod(0)">הכל</button>
     </div>
 
     <div class="card">
-      <h2 class="card-title">📈 ממוצעים</h2>
+      <div class="card-header">
+        <h2 class="card-title">ממוצעים בתקופה</h2>
+      </div>
       <div class="kpi-grid" id="kpiGrid"></div>
     </div>
 
     <div class="card">
-      <h2 class="card-title">💡 תובנות והקשרים</h2>
+      <div class="card-header">
+        <h2 class="card-title">דפוסים והקשרים</h2>
+      </div>
       <div id="insightsList"></div>
     </div>
   </div>
@@ -589,7 +891,7 @@
 <!-- סרגל שמירה קבוע בתחתית -->
 <div class="sticky-save-bar" id="stickySaveBar">
   <div class="sticky-save-inner">
-    <button id="saveBtn" class="btn-save" onclick="saveData()">שמור נתונים</button>
+    <button id="saveBtn" class="btn-save" onclick="saveData()">שמור עדכון</button>
     <div id="statusMsg" class="status-msg"></div>
   </div>
 </div>
@@ -597,37 +899,34 @@
 <!-- חלון הגדרות -->
 <div id="settingsModal" class="modal">
   <div class="modal-content">
-    <h3 style="margin-top: 0;">הגדרות</h3>
+    <h3 style="margin-top: 0; font-family: 'Frank Ruhl Libre', serif; font-size: 1.3rem;">הגדרות</h3>
     
-    <div class="modal-section-title" style="border-top: none; margin-top: 0; padding-top: 0;">👤 זיהוי משתמש (למעקב עדכונים)</div>
+    <div class="modal-section-title" style="border-top: none; margin-top: 0; padding-top: 0;">זיהוי משתמש</div>
     <div class="field">
-      <label for="userNameInput">השם שלך (נשמר לוקאלית במכשיר)</label>
+      <label for="userNameInput">השם שלך (נשמר במכשיר זה בלבד)</label>
       <input type="text" id="userNameInput" placeholder="למשל: זיו או ספיר" />
     </div>
 
-    <div class="modal-section-title">🔗 חיבור ל-Google Sheets</div>
-    <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
-      הפרטים נשמרים מקומית במכשיר שלך בלבד.
-    </p>
+    <div class="modal-section-title">חיבור ל-Google Sheets</div>
     <div class="field">
       <label for="scriptUrlInput">כתובת Web App (Apps Script)</label>
       <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr" />
     </div>
     <div class="field">
       <label for="apiSecretInput">סיסמת גישה (API Secret)</label>
-      <input type="password" id="apiSecretInput" placeholder="הזן את הסיסמה שהגדרת בסקריפט" dir="ltr" />
+      <input type="password" id="apiSecretInput" placeholder="הזן סיסמה" dir="ltr" />
     </div>
-    <button type="button" class="btn-share" onclick="copyQuickSetupLink()">📲 העתק קישור הגדרה מהירה לבן/בת הזוג</button>
+    <button type="button" class="btn-share" onclick="copyQuickSetupLink()">העתק קישור הגדרה מהירה לבן/בת הזוג</button>
 
-    <div class="modal-section-title">🔔 שעות התראות חכמות (מקומי למכשיר זה)</div>
-    <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
-      ההתראה תקפוץ רק אם החלק הרלוונטי ביום עדיין לא מולא בגיליון.
+    <div class="modal-section-title">שעות התראות חכמות</div>
+    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0;">
+      התראה תקפוץ רק אם החלק הרלוונטי ביום עדיין לא מולא בגיליון.
     </p>
 
     <div class="notif-row">
       <label>
         <input type="checkbox" id="notifMorningEnabled" checked />
-        <span>☀️ תזכורת בוקר</span>
+        <span>תזכורת בוקר</span>
       </label>
       <input type="time" id="notifMorningTime" value="07:00" />
     </div>
@@ -635,7 +934,7 @@
     <div class="notif-row">
       <label>
         <input type="checkbox" id="notifAfternoonEnabled" checked />
-        <span>🌤️ תזכורת אחה"צ</span>
+        <span>תזכורת אחה״צ</span>
       </label>
       <input type="time" id="notifAfternoonTime" value="16:00" />
     </div>
@@ -643,31 +942,31 @@
     <div class="notif-row">
       <label>
         <input type="checkbox" id="notifEveningEnabled" checked />
-        <span>🌙 תזכורת ערב</span>
+        <span>תזכורת ערב</span>
       </label>
       <input type="time" id="notifEveningTime" value="20:30" />
     </div>
 
     <div style="display: flex; gap: 10px; margin-top: 18px;">
       <button class="btn-save" style="padding: 11px;" onclick="saveSettings()">שמור הגדרות</button>
-      <button class="icon-btn" style="background: #e2e8f0; color: #334155;" onclick="closeSettings()">ביטול</button>
+      <button class="icon-btn" style="padding: 11px 16px;" onclick="closeSettings()">ביטול</button>
     </div>
   </div>
 </div>
 
 <script>
-  // --- הגדרת Enums כמקור אמת יחיד (Single Source of Truth) ---
+  // --- הגדרת Enums כמקור אמת יחיד ---
   const NIGHT_WAKINGS_ENUM = Object.freeze({
-    NONE:     { key: 'NONE',     pillLabel: '😴 0',    shortLabel: '0 (רצוף)', legacyValues: ['0', 'NONE'] },
-    ONCE:     { key: 'ONCE',     pillLabel: '1',       shortLabel: '1',        legacyValues: ['1', 'ONCE'] },
-    TWICE:    { key: 'TWICE',    pillLabel: '2',       shortLabel: '2',        legacyValues: ['2', 'TWICE'] },
-    MULTIPLE: { key: 'MULTIPLE', pillLabel: '😫 3+',   shortLabel: '3+',       legacyValues: ['3+', '2+', 'MULTIPLE'] }
+    NONE:     { key: 'NONE',     pillLabel: '0 (רצוף)', shortLabel: '0',  legacyValues: ['0', 'NONE'] },
+    ONCE:     { key: 'ONCE',     pillLabel: '1',        shortLabel: '1',  legacyValues: ['1', 'ONCE'] },
+    TWICE:    { key: 'TWICE',    pillLabel: '2',        shortLabel: '2',  legacyValues: ['2', 'TWICE'] },
+    MULTIPLE: { key: 'MULTIPLE', pillLabel: '3+',       shortLabel: '3+', legacyValues: ['3+', '2+', 'MULTIPLE'] }
   });
 
   const SLEEP_DIFFICULTY_ENUM = Object.freeze({
-    EASY:   { key: 'EASY',   pillLabel: '😊 קלה',    shortLabel: 'קלה',    legacyValues: ['קלה', 'EASY'] },
-    MEDIUM: { key: 'MEDIUM', pillLabel: '😐 בינונית', shortLabel: 'בינונית', legacyValues: ['בינונית', 'MEDIUM'] },
-    HARD:   { key: 'HARD',   pillLabel: '😫 קשה',    shortLabel: 'קשה',    legacyValues: ['קשה', 'HARD'] }
+    EASY:   { key: 'EASY',   pillLabel: 'קלה',    shortLabel: 'קלה',    legacyValues: ['קלה', 'EASY'] },
+    MEDIUM: { key: 'MEDIUM', pillLabel: 'בינונית', shortLabel: 'בינונית', legacyValues: ['בינונית', 'MEDIUM'] },
+    HARD:   { key: 'HARD',   pillLabel: 'קשה',    shortLabel: 'קשה',    legacyValues: ['קשה', 'HARD'] }
   });
 
   function normalizeNightWakingsEnum(raw) {
@@ -713,9 +1012,9 @@
   let availableTags = JSON.parse(localStorage.getItem('dean_custom_tags') || 'null') || [...DEFAULT_TAGS];
 
   const DEFAULT_NOTIF_PREFS = {
-    morning: { enabled: true, time: '07:00', title: 'בוקר טוב! ☀️', body: 'זמן למלא מתי דין התעורר וכמה פעמים התעורר בלילה.' },
-    afternoon: { enabled: true, time: '16:00', title: 'אחר הצהריים 🌤️', body: 'איך דין ישן צהריים בגן ומה התוכניות לאחה"צ?' },
-    evening: { enabled: true, time: '20:30', title: 'לילה טוב 🌙', body: 'באיזו שעה דין נרדם ואיך הייתה ההרדמה?' }
+    morning: { enabled: true, time: '07:00', title: 'בוקר טוב', body: 'זמן למלא מתי דין התעורר וכמה פעמים התעורר בלילה.' },
+    afternoon: { enabled: true, time: '16:00', title: 'אחר הצהריים', body: 'איך דין ישן צהריים ומה התוכניות לאחה״צ?' },
+    evening: { enabled: true, time: '20:30', title: 'לילה טוב', body: 'באיזו שעה דין נרדם ואיך הייתה ההרדמה?' }
   };
 
   // --- תמיכה בקישור הגדרה מהירה (#setup=...) ---
@@ -749,7 +1048,7 @@
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareLink).then(() => {
-        alert('✓ הקישור הועתק! שלח אותו בוואטסאפ — פתיחה שלו תגדיר אוטומטית את החיבור והסיסמה במכשיר השני.');
+        alert('הקישור הועתק! שלח אותו בוואטסאפ — פתיחה שלו תגדיר אוטומטית את החיבור והסיסמה במכשיר השני.');
       }).catch(() => {
         prompt('העתק את הקישור ושלח:', shareLink);
       });
@@ -772,6 +1071,54 @@
     const h = String(now.getHours()).padStart(2, '0');
     const m = String(now.getMinutes()).padStart(2, '0');
     document.getElementById(inputId).value = `${h}:${m}`;
+  }
+
+  function timeToMinutes(hhmm) {
+    if (!hhmm || !hhmm.includes(':')) return null;
+    const [h, m] = hhmm.split(':').map(Number);
+    if (isNaN(h) || isNaN(m)) return null;
+    return h * 60 + m;
+  }
+
+  function minutesToTime(mins) {
+    if (mins === null || isNaN(mins)) return '-';
+    const normalized = ((Math.round(mins) % 1440) + 1440) % 1440;
+    const h = String(Math.floor(normalized / 60)).padStart(2, '0');
+    const m = String(normalized % 60).padStart(2, '0');
+    return `${h}:${m}`;
+  }
+
+  function calcNapMinutes(startStr, endStr) {
+    const s = timeToMinutes(startStr);
+    const e = timeToMinutes(endStr);
+    if (s === null || e === null) return null;
+    let diff = e - s;
+    if (diff < 0) diff += 1440;
+    return diff > 0 && diff <= 360 ? diff : null;
+  }
+
+  function formatDurationLabel(mins) {
+    if (!mins || mins <= 0) return '';
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h === 0) return `${m} דק׳`;
+    if (m === 0) return `${h} שעות`;
+    return `${h}:${String(m).padStart(2, '0')} שעות (${mins} דק׳)`;
+  }
+
+  function updateNapDurationHint() {
+    const startVal = document.getElementById('napStart').value;
+    const endVal = document.getElementById('napEnd').value;
+    const hintBox = document.getElementById('napDurationHint');
+    const hintText = document.getElementById('napDurationHintText');
+
+    const mins = calcNapMinutes(startVal, endVal);
+    if (mins !== null) {
+      hintText.innerText = `משך שנ״צ מחושב: ${formatDurationLabel(mins)}`;
+      hintBox.classList.add('visible');
+    } else {
+      hintBox.classList.remove('visible');
+    }
   }
 
   function normalizeDateStr(val) {
@@ -816,6 +1163,38 @@
     const days = ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'];
     const dayName = !isNaN(dt.getTime()) ? `${days[dt.getDay()]}, ` : '';
     return `${dayName}${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+  }
+
+  function updateDateHumanLabel() {
+    const val = document.getElementById('dateInput').value;
+    const today = getLocalTodayStr();
+    const labelEl = document.getElementById('dateHumanLabel');
+    if (val === today) {
+      labelEl.innerText = 'היום';
+    } else {
+      const [ty, tm, td] = today.split('-').map(Number);
+      const [vy, vm, vd] = val.split('-').map(Number);
+      const diffDays = Math.round((new Date(vy, vm - 1, vd) - new Date(ty, tm - 1, td)) / 86400000);
+      if (diffDays === -1) labelEl.innerText = 'אתמול';
+      else if (diffDays === 1) labelEl.innerText = 'מחר';
+      else labelEl.innerText = formatHebrewDate(val).split(',')[0];
+    }
+  }
+
+  function shiftDate(deltaDays) {
+    const input = document.getElementById('dateInput');
+    const [y, m, d] = input.value.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + deltaDays);
+    const ny = dt.getFullYear();
+    const nm = String(dt.getMonth() + 1).padStart(2, '0');
+    const nd = String(dt.getDate()).padStart(2, '0');
+    input.value = `${ny}-${nm}-${nd}`;
+    onDateChange();
+  }
+
+  function onDateChange() {
+    updateDateHumanLabel();
+    loadDateData();
   }
 
   // --- תגיות פעילות אחה"צ ---
@@ -924,15 +1303,14 @@
 
   function updateCardHeaders() {
     const prefs = getNotifPrefs();
-    document.getElementById('morningCardTitle').innerText = prefs.morning.enabled
-      ? `☀️ בוקר (תזכורת ${prefs.morning.time})`
-      : '☀️ בוקר (ללא התראה)';
-    document.getElementById('afternoonCardTitle').innerText = prefs.afternoon.enabled
-      ? `🌤️ צהריים ואחר הצהריים (תזכורת ${prefs.afternoon.time})`
-      : '🌤️ צהריים ואחר הצהריים (ללא התראה)';
-    document.getElementById('eveningCardTitle').innerText = prefs.evening.enabled
-      ? `🌙 ערב והרדמה (תזכורת ${prefs.evening.time})`
-      : '🌙 ערב והרדמה (ללא התראה)';
+    document.getElementById('morningBadge').innerText = prefs.morning.enabled ? prefs.morning.time : 'כבוי';
+    document.getElementById('afternoonBadge').innerText = prefs.afternoon.enabled ? prefs.afternoon.time : 'כבוי';
+    document.getElementById('eveningBadge').innerText = prefs.evening.enabled ? prefs.evening.time : 'כבוי';
+
+    const cfg = getConfig();
+    if (cfg.userName) {
+      document.getElementById('userGreeting').innerText = `מחובר/ת: ${cfg.userName}`;
+    }
   }
 
   function getConfig() {
@@ -946,6 +1324,7 @@
   window.addEventListener('DOMContentLoaded', () => {
     const wasQuickSetup = checkQuickSetupHash();
     document.getElementById('dateInput').value = getLocalTodayStr();
+    updateDateHumanLabel();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').then(async (reg) => {
@@ -967,10 +1346,10 @@
     if (!cfg.url || !cfg.token || !cfg.userName) {
       openSettings();
       if (wasQuickSetup) {
-        alert('✓ הקישור והסיסמה הוגדרו אוטומטית! נא להזין רק את השם שלך וללחוץ שמור.');
+        alert('הקישור והסיסמה הוגדרו אוטומטית! נא להזין רק את השם שלך וללחוץ שמור.');
       }
       if (!cfg.url || !cfg.token) {
-        document.getElementById('historyList').innerHTML = '<span style="color: var(--muted)">הזן פרטים בהגדרות כדי לטעון נתונים.</span>';
+        document.getElementById('historyList').innerHTML = '<span style="color: var(--text-muted)">הזן פרטים בהגדרות כדי לטעון נתונים.</span>';
       } else {
         fetchRecords().then(() => checkScheduledNotifications());
       }
@@ -995,12 +1374,12 @@
 
   function manualRefresh() {
     const statusMsg = document.getElementById('statusMsg');
-    statusMsg.style.color = 'var(--muted)';
+    statusMsg.style.color = 'var(--text-secondary)';
     statusMsg.innerText = 'מרענן נתונים...';
     fetchRecords().then(() => {
       statusMsg.style.color = 'var(--success)';
-      statusMsg.innerText = '✓ מעודכן';
-      setTimeout(() => { if (statusMsg.innerText === '✓ מעודכן') statusMsg.innerText = ''; }, 1500);
+      statusMsg.innerText = 'הנתונים מעודכנים';
+      setTimeout(() => { if (statusMsg.innerText === 'הנתונים מעודכנים') statusMsg.innerText = ''; }, 1500);
     });
   }
 
@@ -1103,12 +1482,27 @@
           const cleanDate = normalizeDateStr(r.date);
           if (!cleanDate) return;
           const existing = byDate[cleanDate] || {};
+          const napStart = normalizeTimeStr(r.napStart) || existing.napStart || '';
+          let napEnd = normalizeTimeStr(r.napEnd) || existing.napEnd || '';
+          const napDur = (r.napDurationMinutes !== '' && r.napDurationMinutes !== undefined)
+            ? Number(r.napDurationMinutes)
+            : (existing.napDurationMinutes || '');
+
+          // תאימות לאחור: אם יש napStart ו-napDurationMinutes אך אין napEnd, מחשב את napEnd
+          if (!napEnd && napStart && napDur > 0) {
+            const startM = timeToMinutes(napStart);
+            if (startM !== null) {
+              napEnd = minutesToTime(startM + Number(napDur));
+            }
+          }
+
           byDate[cleanDate] = {
             date: cleanDate,
             wakeUpTime: normalizeTimeStr(r.wakeUpTime) || existing.wakeUpTime || '',
             nightWakings: normalizeNightWakingsEnum(r.nightWakings) || existing.nightWakings || '',
-            napStart: normalizeTimeStr(r.napStart) || existing.napStart || '',
-            napDurationMinutes: r.napDurationMinutes !== '' && r.napDurationMinutes !== undefined ? r.napDurationMinutes : (existing.napDurationMinutes || ''),
+            napStart: napStart,
+            napEnd: napEnd,
+            napDurationMinutes: napDur,
             afternoonActivity: r.afternoonActivity || existing.afternoonActivity || '',
             bedTime: normalizeTimeStr(r.bedTime) || existing.bedTime || '',
             sleepDifficulty: normalizeDifficultyEnum(r.sleepDifficulty) || existing.sleepDifficulty || '',
@@ -1130,10 +1524,10 @@
           renderInsights();
         }
       } else {
-        document.getElementById('historyList').innerHTML = '<span style="color: var(--warning)">שגיאת הרשאה: הסיסמה שגויה. בדוק ב-⚙️ הגדרות.</span>';
+        document.getElementById('historyList').innerHTML = '<span style="color: var(--danger)">שגיאת הרשאה: הסיסמה שגויה. בדוק בהגדרות.</span>';
       }
     } catch (err) {
-      document.getElementById('historyList').innerText = 'שגיאה בטעינת נתונים. בדוק את כתובת הסקריפט והרשאות הגישה (Anyone).';
+      document.getElementById('historyList').innerText = 'שגיאה בטעינת נתונים. בדוק את כתובת הסקריפט והרשאות הגישה.';
     }
   }
 
@@ -1144,18 +1538,19 @@
     document.getElementById('wakeUpTime').value = record ? (record.wakeUpTime || '') : '';
     setNightWakingsExact(record ? record.nightWakings : '');
     document.getElementById('napStart').value = record ? (record.napStart || '') : '';
-    document.getElementById('napDurationMinutes').value = record ? (record.napDurationMinutes || '') : '';
+    document.getElementById('napEnd').value = record ? (record.napEnd || '') : '';
     document.getElementById('afternoonActivity').value = record ? (record.afternoonActivity || '') : '';
     document.getElementById('bedTime').value = record ? (record.bedTime || '') : '';
     document.getElementById('bedtimeDurationMinutes').value = record ? (record.bedtimeDurationMinutes || '') : '';
     document.getElementById('notes').value = record ? (record.notes || '') : '';
     setDifficultyExact(record ? record.sleepDifficulty : '');
+    updateNapDurationHint();
     renderTags();
   }
 
   function editHistoryDate(dateStr) {
     document.getElementById('dateInput').value = dateStr;
-    loadDateData();
+    onDateChange();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1172,14 +1567,19 @@
     btn.innerText = 'שומר...';
     statusMsg.innerText = '';
 
+    const napStartVal = document.getElementById('napStart').value;
+    const napEndVal = document.getElementById('napEnd').value;
+    const calcMins = calcNapMinutes(napStartVal, napEndVal);
+
     const payload = {
       token: cfg.token,
       updatedBy: cfg.userName,
       date: document.getElementById('dateInput').value,
       wakeUpTime: document.getElementById('wakeUpTime').value,
       nightWakings: selectedNightWakings,
-      napStart: document.getElementById('napStart').value,
-      napDurationMinutes: document.getElementById('napDurationMinutes').value,
+      napStart: napStartVal,
+      napEnd: napEndVal,
+      napDurationMinutes: calcMins !== null ? calcMins : '',
       afternoonActivity: document.getElementById('afternoonActivity').value,
       bedTime: document.getElementById('bedTime').value,
       sleepDifficulty: selectedDifficulty,
@@ -1196,24 +1596,24 @@
       });
 
       statusMsg.style.color = 'var(--success)';
-      statusMsg.innerText = '✓ נשמר ב-Google Sheets!';
+      statusMsg.innerText = 'נשמר ב-Google Sheets';
       setTimeout(() => {
         fetchRecords();
         setTimeout(() => { statusMsg.innerText = ''; }, 2500);
       }, 1200);
     } catch (err) {
-      statusMsg.style.color = 'var(--warning)';
+      statusMsg.style.color = 'var(--danger)';
       statusMsg.innerText = 'שגיאה בשמירה. נסה שוב.';
     } finally {
       btn.disabled = false;
-      btn.innerText = 'שמור נתונים';
+      btn.innerText = 'שמור עדכון';
     }
   }
 
   function renderHistory() {
     const container = document.getElementById('historyList');
     if (!allRecords.length) {
-      container.innerHTML = '<span style="color: var(--muted)">עדיין אין רשומות.</span>';
+      container.innerHTML = '<span style="color: var(--text-muted)">עדיין אין רשומות.</span>';
       return;
     }
 
@@ -1221,11 +1621,19 @@
     container.innerHTML = sorted.map(r => {
       const wakingsLabel = formatNightWakingsShort(r.nightWakings);
       const wakeText = r.wakeUpTime
-        ? `${r.wakeUpTime}${wakingsLabel ? ` (לילה: ${wakingsLabel})` : ''}`
-        : (wakingsLabel ? `לילה: ${wakingsLabel}` : '-');
-      const napText = r.napStart
-        ? `${r.napStart}${r.napDurationMinutes ? ` (${r.napDurationMinutes} דק׳)` : ''}`
-        : (r.napDurationMinutes ? `${r.napDurationMinutes} דק׳` : '-');
+        ? `${r.wakeUpTime}${wakingsLabel ? ` (${wakingsLabel} הת׳)` : ''}`
+        : (wakingsLabel ? `${wakingsLabel} הת׳` : '-');
+
+      const mins = calcNapMinutes(r.napStart, r.napEnd) || (Number(r.napDurationMinutes) > 0 ? Number(r.napDurationMinutes) : null);
+      let napText = '-';
+      if (r.napStart && r.napEnd) {
+        napText = `${r.napStart}–${r.napEnd}${mins ? ` (${mins}ד׳)` : ''}`;
+      } else if (r.napStart) {
+        napText = `${r.napStart}${mins ? ` (${mins} דק׳)` : ''}`;
+      } else if (mins) {
+        napText = `${mins} דק׳`;
+      }
+
       const diffLabel = formatDifficultyShort(r.sleepDifficulty);
       const diffText = diffLabel
         ? `${diffLabel}${r.bedtimeDurationMinutes ? ` (${r.bedtimeDurationMinutes} דק׳)` : ''}`
@@ -1235,36 +1643,21 @@
         <div class="history-card" onclick="editHistoryDate('${r.date}')">
           <div class="history-header">
             <span class="history-date-label">${formatHebrewDate(r.date)}</span>
-            <span class="history-edit-hint">לחץ לעריכה ✏️</span>
+            <span class="history-edit-hint">עריכה</span>
           </div>
           <div class="history-grid">
-            <div class="history-cell">☀️ קימה: <b>${wakeText}</b></div>
-            <div class="history-cell">😴 שנ"צ: <b>${napText}</b></div>
-            <div class="history-cell">🌙 שינה: <b>${r.bedTime || '-'}</b></div>
-            <div class="history-cell">📊 הרדמה: <b>${diffText}</b></div>
+            <div class="history-cell">קימה: <b>${wakeText}</b></div>
+            <div class="history-cell">שנ״צ: <b>${napText}</b></div>
+            <div class="history-cell">שינה: <b>${r.bedTime || '-'}</b></div>
+            <div class="history-cell">הרדמה: <b>${diffText}</b></div>
           </div>
-          ${r.afternoonActivity ? `<div class="history-activity">🏃 אחה"צ: ${r.afternoonActivity}</div>` : ''}
+          ${r.afternoonActivity ? `<div class="history-activity">אחה״צ: ${r.afternoonActivity}</div>` : ''}
         </div>
       `;
     }).join('');
   }
 
   // --- חישוב תובנות וסטטיסטיקות ---
-  function timeToMinutes(hhmm) {
-    if (!hhmm || !hhmm.includes(':')) return null;
-    const [h, m] = hhmm.split(':').map(Number);
-    if (isNaN(h) || isNaN(m)) return null;
-    return h * 60 + m;
-  }
-
-  function minutesToTime(mins) {
-    if (mins === null || isNaN(mins)) return '-';
-    const normalized = ((Math.round(mins) % 1440) + 1440) % 1440;
-    const h = String(Math.floor(normalized / 60)).padStart(2, '0');
-    const m = String(normalized % 60).padStart(2, '0');
-    return `${h}:${m}`;
-  }
-
   function setStatsPeriod(days) {
     statsPeriodDays = days;
     document.getElementById('period7Btn').classList.toggle('active', days === 7);
@@ -1284,14 +1677,18 @@
 
     if (!records.length) {
       kpiGrid.innerHTML = '';
-      insightsList.innerHTML = '<span style="color: var(--muted)">אין מספיק נתונים להצגת תובנות.</span>';
+      insightsList.innerHTML = '<span style="color: var(--text-muted)">אין מספיק נתונים להצגת תובנות.</span>';
       return;
     }
 
     const wakeMins = records.map(r => timeToMinutes(r.wakeUpTime)).filter(v => v !== null);
     const avgWake = wakeMins.length ? minutesToTime(wakeMins.reduce((a, b) => a + b, 0) / wakeMins.length) : '-';
 
-    const napDurs = records.map(r => Number(r.napDurationMinutes)).filter(v => v > 0);
+    const napDurs = records.map(r => {
+      const m = calcNapMinutes(r.napStart, r.napEnd);
+      if (m !== null) return m;
+      return Number(r.napDurationMinutes) > 0 ? Number(r.napDurationMinutes) : null;
+    }).filter(v => v !== null);
     const avgNap = napDurs.length ? `${Math.round(napDurs.reduce((a, b) => a + b, 0) / napDurs.length)} דק׳` : '-';
 
     const bedMins = records.map(r => {
@@ -1306,19 +1703,19 @@
 
     kpiGrid.innerHTML = `
       <div class="kpi-box">
-        <div class="kpi-label">☀️ קימה ממוצעת</div>
+        <div class="kpi-label">קימה ממוצעת</div>
         <div class="kpi-val">${avgWake}</div>
       </div>
       <div class="kpi-box">
-        <div class="kpi-label">😴 שנ"צ ממוצע</div>
+        <div class="kpi-label">שנ״צ ממוצע</div>
         <div class="kpi-val">${avgNap}</div>
       </div>
       <div class="kpi-box">
-        <div class="kpi-label">🌙 הירדמות ממוצעת</div>
+        <div class="kpi-label">הירדמות ממוצעת</div>
         <div class="kpi-val">${avgBed}</div>
       </div>
       <div class="kpi-box">
-        <div class="kpi-label">⏱️ משך הרדמה ממוצע</div>
+        <div class="kpi-label">משך הרדמה ממוצע</div>
         <div class="kpi-val">${avgBedDur}</div>
       </div>
     `;
@@ -1329,27 +1726,33 @@
     if (diffs.length > 0) {
       const easyCount = diffs.filter(d => d === SLEEP_DIFFICULTY_ENUM.EASY.key).length;
       const pct = Math.round((easyCount / diffs.length) * 100);
-      insights.push(`😊 <b>הרדמות קלות:</b> ${easyCount} מתוך ${diffs.length} ערבים (${pct}%) הסתיימו בהרדמה קלה.`);
+      insights.push(`<b>הרדמות קלות:</b> ${easyCount} מתוך ${diffs.length} ערבים (${pct}%) הסתיימו בהרדמה קלה.`);
     }
 
     const wakingsList = records.map(r => r.nightWakings).filter(Boolean);
     if (wakingsList.length > 0) {
       const zeroCount = wakingsList.filter(v => v === NIGHT_WAKINGS_ENUM.NONE.key).length;
       const pctZero = Math.round((zeroCount / wakingsList.length) * 100);
-      insights.push(`😴 <b>רציפות שינה:</b> ${zeroCount} מתוך ${wakingsList.length} לילות (${pctZero}%) עברו ללא התעוררויות.`);
+      insights.push(`<b>רציפות שינה:</b> ${zeroCount} מתוך ${wakingsList.length} לילות (${pctZero}%) עברו ללא התעוררויות.`);
     }
 
     const longNapBedDurs = records
-      .filter(r => Number(r.napDurationMinutes) >= 90 && Number(r.bedtimeDurationMinutes) > 0)
+      .filter(r => {
+        const m = calcNapMinutes(r.napStart, r.napEnd) || Number(r.napDurationMinutes);
+        return m >= 90 && Number(r.bedtimeDurationMinutes) > 0;
+      })
       .map(r => Number(r.bedtimeDurationMinutes));
     const shortNapBedDurs = records
-      .filter(r => Number(r.napDurationMinutes) > 0 && Number(r.napDurationMinutes) < 90 && Number(r.bedtimeDurationMinutes) > 0)
+      .filter(r => {
+        const m = calcNapMinutes(r.napStart, r.napEnd) || Number(r.napDurationMinutes);
+        return m > 0 && m < 90 && Number(r.bedtimeDurationMinutes) > 0;
+      })
       .map(r => Number(r.bedtimeDurationMinutes));
 
     if (longNapBedDurs.length > 0 && shortNapBedDurs.length > 0) {
       const avgLong = Math.round(longNapBedDurs.reduce((a, b) => a + b, 0) / longNapBedDurs.length);
       const avgShort = Math.round(shortNapBedDurs.reduce((a, b) => a + b, 0) / shortNapBedDurs.length);
-      insights.push(`📊 <b>קשר בין שנ"צ להרדמה:</b> כשדין ישן 90 דק׳ ומעלה בצהריים, ההרדמה אורכת בממוצע <b>${avgLong} דק׳</b>, לעומת <b>${avgShort} דק׳</b> בימים עם שנ"צ קצר יותר.`);
+      insights.push(`<b>קשר בין שנ״צ להרדמה:</b> כשדין ישן 90 דק׳ ומעלה בצהריים, ההרדמה אורכת בממוצע <b>${avgLong} דק׳</b>, לעומת <b>${avgShort} דק׳</b> בימים עם שנ״צ קצר יותר.`);
     }
 
     const tagCounts = {};
@@ -1362,17 +1765,17 @@
     const topActivities = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
     if (topActivities.length > 0) {
       const formatted = topActivities.map(([name, cnt]) => `${name} (${cnt})`).join(', ');
-      insights.push(`🏃 <b>פעילויות מובילות אחה"צ:</b> ${formatted}.`);
+      insights.push(`<b>פעילויות מובילות אחה״צ:</b> ${formatted}.`);
     }
 
     if (!insights.length) {
-      insights.push('מלא עוד כמה ימים של שעות, משך שנ"צ ומשך הרדמה כדי לראות דפוסים והשוואות אוטומטיות.');
+      insights.push('מלא עוד כמה ימים של שעות, שנ״צ והרדמה כדי לראות דפוסים והשוואות אוטומטיות.');
     }
 
     insightsList.innerHTML = insights.map(txt => `<div class="insight-row">${txt}</div>`).join('');
   }
 
-  // --- התראות מותנות חכמות (ללא מגבלת 15 דקות + בדיקה בכל כניסה) ---
+  // --- התראות מותנות חכמות ---
   function checkNotificationUI() {
     if (!('Notification' in window)) return;
     const banner = document.getElementById('notifBanner');
@@ -1423,7 +1826,7 @@
     const msg = activeTimes.length
       ? `התזכורות החכמות הפעילות במכשיר זה: ${activeTimes.join(', ')} (יקפצו רק אם החלק ביום עדיין ריק).`
       : 'כל התזכורות כבויות כרגע בהגדרות.';
-    sendNotification('התראות חכמות פעילות! 🔔', msg, 'test-notif');
+    sendNotification('התראות חכמות פעילות', msg, 'test-notif');
   }
 
   function isPartAlreadyFilled(partId, todayRecord) {
@@ -1432,7 +1835,7 @@
       return Boolean(todayRecord.wakeUpTime || todayRecord.nightWakings);
     }
     if (partId === 'afternoon') {
-      return Boolean(todayRecord.napStart || todayRecord.napDurationMinutes || todayRecord.afternoonActivity);
+      return Boolean(todayRecord.napStart || todayRecord.napEnd || todayRecord.napDurationMinutes || todayRecord.afternoonActivity);
     }
     if (partId === 'evening') {
       return Boolean(todayRecord.bedTime || todayRecord.sleepDifficulty || todayRecord.bedtimeDurationMinutes);
