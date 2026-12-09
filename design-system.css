@@ -816,3 +816,282 @@ textarea { resize: vertical; min-height: 64px; }
   cursor: pointer;
   margin-top: 6px;
 }
+
+/* ==========================================================================
+   Daily UX Enhancements (Attribution, Skip Nap, Quick Chips, Wake Window, Dirty)
+   ========================================================================== */
+.card-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.card-meta-by {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ds-accent-text);
+  background: var(--ds-accent-soft);
+  border: 1px solid var(--ds-accent-border);
+  padding: 2px 8px;
+  border-radius: var(--ds-radius-pill);
+  display: none;
+}
+
+.card-meta-by.visible {
+  display: inline-block;
+}
+
+.nap-skip-row {
+  margin-top: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pill-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--ds-radius-pill);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-bg);
+  color: var(--ds-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pill-toggle.active {
+  background: var(--ds-state-warn-bg);
+  border-color: var(--ds-state-warn-border);
+  color: var(--ds-state-warn-text);
+}
+
+.nap-inputs-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.quick-mins-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.quick-min-chip {
+  background: var(--ds-surface-subtle);
+  border: 1px solid var(--ds-border);
+  color: var(--ds-text-secondary);
+  padding: 4px 10px;
+  border-radius: var(--ds-radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.quick-min-chip.active {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: #FFFFFF;
+}
+
+.wake-window-hint {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ds-evening-accent);
+  background: var(--ds-evening-soft);
+  padding: 6px 11px;
+  border-radius: var(--ds-radius-sm);
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wake-window-hint.visible {
+  display: flex;
+}
+
+.btn-save.dirty {
+  background: var(--ds-morning-accent);
+  box-shadow: 0 2px 10px rgba(200, 125, 50, 0.25);
+}
+
+.btn-save.dirty:active {
+  background: var(--ds-morning-text);
+}
+
+/* ==========================================================================
+   History Filters & Pagination
+   ========================================================================== */
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+.filter-chip {
+  background: var(--ds-bg);
+  border: 1px solid var(--ds-border);
+  color: var(--ds-text-secondary);
+  padding: 5px 11px;
+  border-radius: var(--ds-radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-chip.active {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: #FFFFFF;
+}
+
+.filter-select {
+  padding: 5px 10px;
+  border-radius: var(--ds-radius-pill);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-bg);
+  color: var(--ds-text-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-load-more {
+  width: 100%;
+  margin-top: 12px;
+  background: var(--ds-surface-subtle);
+  border: 1px solid var(--ds-border);
+  color: var(--ds-text-main);
+  padding: 10px;
+  border-radius: var(--ds-radius-md);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-load-more:active {
+  background: var(--ds-surface-warm);
+}
+
+/* ==========================================================================
+   Insights Timeline Chart & Copy Summary
+   ========================================================================== */
+.timeline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.76rem;
+  color: var(--ds-text-secondary);
+  margin-bottom: 10px;
+}
+
+.timeline-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timeline-row {
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline-date {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ds-text-secondary);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.timeline-track {
+  position: relative;
+  height: 18px;
+  background: var(--ds-bg);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-pill);
+  overflow: hidden;
+}
+
+.timeline-nap-bar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  background: var(--ds-afternoon-accent);
+  border-radius: var(--ds-radius-pill);
+  opacity: 0.85;
+}
+
+.timeline-dot {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--ds-surface);
+}
+
+.timeline-dot.wake {
+  background: var(--ds-morning-accent);
+}
+
+.timeline-dot.bed {
+  background: var(--ds-evening-accent);
+}
+
+.timeline-axis {
+  display: flex;
+  justify-content: space-between;
+  padding-right: 62px;
+  margin-top: 6px;
+  font-size: 0.7rem;
+  color: var(--ds-text-muted);
+  direction: ltr;
+}
+
+.btn-copy-summary {
+  width: 100%;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-text);
+  border: 1px solid var(--ds-accent-border);
+  padding: 11px;
+  border-radius: var(--ds-radius-md);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: background 0.15s ease;
+}
+
+.btn-copy-summary:active {
+  background: var(--ds-surface-warm);
+}
+

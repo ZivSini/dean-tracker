@@ -63,14 +63,17 @@
           <span class="stage-dot"></span>
           <h2 class="card-title">בוקר</h2>
         </div>
-        <span class="reminder-badge" id="morningBadge">07:00</span>
+        <div class="card-header-meta">
+          <span class="card-meta-by" id="morningUpdatedByBadge"></span>
+          <span class="reminder-badge" id="morningBadge">07:00</span>
+        </div>
       </div>
 
       <div class="field">
         <label for="wakeUpTime">שעת התעוררות</label>
         <div class="time-with-now">
-          <input type="time" id="wakeUpTime" />
-          <button type="button" class="btn-now" onclick="setNow('wakeUpTime')">עכשיו</button>
+          <input type="time" id="wakeUpTime" oninput="onDailyInputChange(); updateWakeWindowHint();" />
+          <button type="button" class="btn-now" onclick="setNow('wakeUpTime'); updateWakeWindowHint();">עכשיו</button>
         </div>
       </div>
 
@@ -87,24 +90,31 @@
           <span class="stage-dot"></span>
           <h2 class="card-title">צהריים ואחר הצהריים</h2>
         </div>
-        <span class="reminder-badge" id="afternoonBadge">16:00</span>
+        <div class="card-header-meta">
+          <span class="card-meta-by" id="afternoonUpdatedByBadge"></span>
+          <span class="reminder-badge" id="afternoonBadge">16:00</span>
+        </div>
       </div>
 
-      <div class="row-2 field">
+      <div class="row-2 field" id="napTimesRow">
         <div>
           <label for="napStart">תחילת שנ״צ</label>
           <div class="time-with-now">
-            <input type="time" id="napStart" oninput="updateNapDurationHint()" />
-            <button type="button" class="btn-now" onclick="setNow('napStart'); updateNapDurationHint();">עכשיו</button>
+            <input type="time" id="napStart" oninput="onNapTimeInput()" />
+            <button type="button" class="btn-now" onclick="setNow('napStart'); onNapTimeInput();">עכשיו</button>
           </div>
         </div>
         <div>
           <label for="napEnd">סיום שנ״צ</label>
           <div class="time-with-now">
-            <input type="time" id="napEnd" oninput="updateNapDurationHint()" />
-            <button type="button" class="btn-now" onclick="setNow('napEnd'); updateNapDurationHint();">עכשיו</button>
+            <input type="time" id="napEnd" oninput="onNapTimeInput()" />
+            <button type="button" class="btn-now" onclick="setNow('napEnd'); onNapTimeInput();">עכשיו</button>
           </div>
         </div>
+      </div>
+
+      <div class="nap-skip-row">
+        <button type="button" class="pill-toggle" id="skipNapBtn" onclick="toggleSkipNap()">ללא שנ״צ היום</button>
       </div>
 
       <div class="nap-duration-hint" id="napDurationHint">
@@ -113,7 +123,7 @@
 
       <div class="field" style="margin-top: 14px;">
         <label for="afternoonActivity">פעילות אחר הצהריים</label>
-        <textarea id="afternoonActivity" oninput="syncTagSelectionFromText()" placeholder="בחר תגית או כתוב חופשי..."></textarea>
+        <textarea id="afternoonActivity" oninput="syncTagSelectionFromText(); onDailyInputChange();" placeholder="בחר תגית או כתוב חופשי..."></textarea>
         <div class="tags-wrap" id="tagsContainer"></div>
         <div class="add-tag-box" id="addTagBox">
           <input type="text" id="newTagInput" placeholder="שם התגית החדשה (למשל: ים)" />
@@ -129,31 +139,46 @@
           <span class="stage-dot"></span>
           <h2 class="card-title">ערב והרדמה</h2>
         </div>
-        <span class="reminder-badge" id="eveningBadge">20:30</span>
+        <div class="card-header-meta">
+          <span class="card-meta-by" id="eveningUpdatedByBadge"></span>
+          <span class="reminder-badge" id="eveningBadge">20:30</span>
+        </div>
       </div>
 
       <div class="row-2 field">
         <div>
           <label for="bedTime">שעת הליכה לישון</label>
           <div class="time-with-now">
-            <input type="time" id="bedTime" />
-            <button type="button" class="btn-now" onclick="setNow('bedTime')">עכשיו</button>
+            <input type="time" id="bedTime" oninput="onDailyInputChange(); updateWakeWindowHint();" />
+            <button type="button" class="btn-now" onclick="setNow('bedTime'); updateWakeWindowHint();">עכשיו</button>
           </div>
         </div>
         <div>
           <label for="bedtimeDurationMinutes">משך ההרדמה (דקות)</label>
-          <input type="number" id="bedtimeDurationMinutes" placeholder="למשל: 20" min="0" max="240" />
+          <input type="number" id="bedtimeDurationMinutes" placeholder="למשל: 20" min="0" max="240" oninput="syncQuickBedtimeChips(); onDailyInputChange();" />
         </div>
       </div>
 
-      <div class="field">
+      <div class="quick-mins-row" id="quickBedtimeMins">
+        <button type="button" class="quick-min-chip" data-mins="10" onclick="setBedtimeMinutes(10)">10׳</button>
+        <button type="button" class="quick-min-chip" data-mins="15" onclick="setBedtimeMinutes(15)">15׳</button>
+        <button type="button" class="quick-min-chip" data-mins="20" onclick="setBedtimeMinutes(20)">20׳</button>
+        <button type="button" class="quick-min-chip" data-mins="30" onclick="setBedtimeMinutes(30)">30׳</button>
+        <button type="button" class="quick-min-chip" data-mins="45" onclick="setBedtimeMinutes(45)">45׳</button>
+      </div>
+
+      <div class="wake-window-hint" id="wakeWindowHint">
+        <span id="wakeWindowHintText"></span>
+      </div>
+
+      <div class="field" style="margin-top: 14px;">
         <label>איך הייתה ההרדמה?</label>
         <div class="pill-group" id="difficultyGroup"></div>
       </div>
 
       <div class="field">
         <label for="notes">הערות נוספות</label>
-        <input type="text" id="notes" placeholder="מצב רוח, שיניים, חריגים..." />
+        <input type="text" id="notes" oninput="onDailyInputChange()" placeholder="מצב רוח, שיניים, חריגים..." />
       </div>
     </div>
   </div>
@@ -167,7 +192,17 @@
         </div>
         <span class="reminder-badge" id="historyCountBadge"></span>
       </div>
+      <div class="history-filters" id="historyFilters">
+        <button type="button" class="filter-chip active" data-diff="" onclick="setHistoryDiffFilter('')">הכל</button>
+        <button type="button" class="filter-chip" data-diff="EASY" onclick="setHistoryDiffFilter('EASY')">קלה</button>
+        <button type="button" class="filter-chip" data-diff="MEDIUM" onclick="setHistoryDiffFilter('MEDIUM')">בינונית</button>
+        <button type="button" class="filter-chip" data-diff="HARD" onclick="setHistoryDiffFilter('HARD')">קשה</button>
+        <select class="filter-select" id="historyTagFilter" onchange="setHistoryTagFilter(this.value)">
+          <option value="">כל הפעילויות</option>
+        </select>
+      </div>
       <div id="historyList">טוען נתונים...</div>
+      <button type="button" class="btn-load-more" id="historyLoadMoreBtn" style="display: none;" onclick="loadMoreHistory()">הצג עוד ימים</button>
     </div>
   </div>
 
@@ -186,12 +221,26 @@
       <div class="kpi-grid" id="kpiGrid"></div>
     </div>
 
+    <div class="card" id="timelineCard">
+      <div class="card-header">
+        <h2 class="card-title">ציר זמן יומי (עד 14 ימים)</h2>
+      </div>
+      <div class="timeline-legend">
+        <span class="timeline-legend-item"><span class="legend-dot" style="background: var(--ds-morning-accent);"></span>קימה</span>
+        <span class="timeline-legend-item"><span class="legend-dot" style="background: var(--ds-afternoon-accent);"></span>חלון שנ״צ</span>
+        <span class="timeline-legend-item"><span class="legend-dot" style="background: var(--ds-evening-accent);"></span>שינה</span>
+      </div>
+      <div id="timelineChart"></div>
+    </div>
+
     <div class="card">
       <div class="card-header">
         <h2 class="card-title">דפוסים והקשרים</h2>
       </div>
       <div id="insightsList"></div>
     </div>
+
+    <button type="button" class="btn-copy-summary" id="copySummaryBtn" onclick="copyInsightsSummary()">העתק סיכום תקופה לשיתוף</button>
   </div>
 </div>
 
@@ -206,7 +255,7 @@
 <!-- חלון הגדרות -->
 <div id="settingsModal" class="modal">
   <div class="modal-content">
-    <h3 style="margin-top: 0; font-family: 'Frank Ruhl Libre', serif; font-size: 1.3rem;">הגדרות</h3>
+    <h3 style="margin-top: 0; font-family: var(--ds-font-serif); font-size: 1.3rem;">הגדרות</h3>
     
     <div class="modal-section-title" style="border-top: none; margin-top: 0; padding-top: 0;">זיהוי משתמש</div>
     <div class="field">
@@ -226,7 +275,7 @@
     <button type="button" class="btn-share" onclick="copyQuickSetupLink()">העתק קישור הגדרה מהירה לבן/בת הזוג</button>
 
     <div class="modal-section-title">שעות התראות חכמות</div>
-    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0;">
+    <p style="font-size: 0.8rem; color: var(--ds-text-secondary); margin-top: 0;">
       התראה תקפוץ רק אם החלק הרלוונטי ביום עדיין לא מולא בגיליון.
     </p>
 
@@ -312,11 +361,28 @@
 
   let selectedDifficulty = '';
   let selectedNightWakings = '';
+  let skippedNap = false;
   let allRecords = [];
   let statsPeriodDays = 7;
+  let currentLoadedDate = '';
+  let initialFormSnapshot = '';
+  let isFormDirty = false;
+  let historyLimit = 14;
+  let historyDiffFilter = '';
+  let historyTagFilter = '';
+  let lastInsightsSummaryText = '';
 
   const DEFAULT_TAGS = ['גינה', 'חברים', 'בבית', 'סבא וסבתא', 'חוג'];
   let availableTags = JSON.parse(localStorage.getItem('dean_custom_tags') || 'null') || [...DEFAULT_TAGS];
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   const DEFAULT_NOTIF_PREFS = {
     morning: { enabled: true, time: '07:00', title: 'בוקר טוב', body: 'זמן למלא מתי דין התעורר וכמה פעמים התעורר בלילה.' },
@@ -378,6 +444,7 @@
     const h = String(now.getHours()).padStart(2, '0');
     const m = String(now.getMinutes()).padStart(2, '0');
     document.getElementById(inputId).value = `${h}:${m}`;
+    onDailyInputChange();
   }
 
   function timeToMinutes(hhmm) {
@@ -419,6 +486,11 @@
     const hintBox = document.getElementById('napDurationHint');
     const hintText = document.getElementById('napDurationHintText');
 
+    if (skippedNap) {
+      hintBox.classList.remove('visible');
+      return;
+    }
+
     const mins = calcNapMinutes(startVal, endVal);
     if (mins !== null) {
       hintText.innerText = `משך שנ״צ מחושב: ${formatDurationLabel(mins)}`;
@@ -427,6 +499,139 @@
       hintBox.classList.remove('visible');
     }
   }
+
+  function updateSkipNapUI() {
+    const btn = document.getElementById('skipNapBtn');
+    const row = document.getElementById('napTimesRow');
+    if (btn) btn.classList.toggle('active', skippedNap);
+    if (row) row.classList.toggle('nap-inputs-disabled', skippedNap);
+  }
+
+  function toggleSkipNap() {
+    skippedNap = !skippedNap;
+    if (skippedNap) {
+      document.getElementById('napStart').value = '';
+      document.getElementById('napEnd').value = '';
+    }
+    updateSkipNapUI();
+    updateNapDurationHint();
+    updateWakeWindowHint();
+    onDailyInputChange();
+  }
+
+  function onNapTimeInput() {
+    const startVal = document.getElementById('napStart').value;
+    const endVal = document.getElementById('napEnd').value;
+    if ((startVal || endVal) && skippedNap) {
+      skippedNap = false;
+      updateSkipNapUI();
+    }
+    updateNapDurationHint();
+    updateWakeWindowHint();
+    onDailyInputChange();
+  }
+
+  function setBedtimeMinutes(mins) {
+    const input = document.getElementById('bedtimeDurationMinutes');
+    const current = Number(input.value);
+    input.value = (current === mins && input.value !== '') ? '' : String(mins);
+    syncQuickBedtimeChips();
+    onDailyInputChange();
+  }
+
+  function syncQuickBedtimeChips() {
+    const val = document.getElementById('bedtimeDurationMinutes').value.trim();
+    document.querySelectorAll('#quickBedtimeMins .quick-min-chip').forEach(chip => {
+      chip.classList.toggle('active', val !== '' && Number(val) === Number(chip.dataset.mins));
+    });
+  }
+
+  function updateWakeWindowHint() {
+    const hintBox = document.getElementById('wakeWindowHint');
+    const hintText = document.getElementById('wakeWindowHintText');
+    if (!hintBox || !hintText) return;
+
+    const bedVal = document.getElementById('bedTime').value;
+    const napEndVal = document.getElementById('napEnd').value;
+    const wakeVal = document.getElementById('wakeUpTime').value;
+
+    const bedM = timeToMinutes(bedVal);
+    if (bedM === null) {
+      hintBox.classList.remove('visible');
+      return;
+    }
+
+    if (!skippedNap && napEndVal) {
+      const napEndM = timeToMinutes(napEndVal);
+      if (napEndM !== null) {
+        let diff = bedM - napEndM;
+        if (diff < 0) diff += 1440;
+        if (diff > 0 && diff <= 720) {
+          hintText.innerText = `חלון ערות מהשנ״צ: ${formatDurationLabel(diff)}`;
+          hintBox.classList.add('visible');
+          return;
+        }
+      }
+    } else if (skippedNap && wakeVal) {
+      const wakeM = timeToMinutes(wakeVal);
+      if (wakeM !== null) {
+        let diff = bedM - wakeM;
+        if (diff < 0) diff += 1440;
+        if (diff > 0 && diff <= 1080) {
+          hintText.innerText = `ערות מהבוקר (ללא שנ״צ): ${formatDurationLabel(diff)}`;
+          hintBox.classList.add('visible');
+          return;
+        }
+      }
+    }
+
+    hintBox.classList.remove('visible');
+  }
+
+  function getFormSnapshot() {
+    return JSON.stringify({
+      wakeUpTime: document.getElementById('wakeUpTime').value,
+      nightWakings: selectedNightWakings,
+      napStart: document.getElementById('napStart').value,
+      napEnd: document.getElementById('napEnd').value,
+      skippedNap,
+      afternoonActivity: document.getElementById('afternoonActivity').value,
+      bedTime: document.getElementById('bedTime').value,
+      sleepDifficulty: selectedDifficulty,
+      bedtimeDurationMinutes: document.getElementById('bedtimeDurationMinutes').value,
+      notes: document.getElementById('notes').value
+    });
+  }
+
+  function setDirtyState(dirty) {
+    isFormDirty = dirty;
+    const btn = document.getElementById('saveBtn');
+    if (!btn || btn.disabled) return;
+    btn.classList.toggle('dirty', dirty);
+    btn.innerText = dirty ? 'שמור עדכון • שינויים לא שמורים' : 'שמור עדכון';
+  }
+
+  function captureFormSnapshot() {
+    initialFormSnapshot = getFormSnapshot();
+    setDirtyState(false);
+  }
+
+  function onDailyInputChange() {
+    if (!initialFormSnapshot) return;
+    setDirtyState(getFormSnapshot() !== initialFormSnapshot);
+  }
+
+  function confirmDiscardIfDirty() {
+    if (!isFormDirty) return true;
+    return confirm('יש שינויים שלא נשמרו בתאריך הנוכחי. לעבור בלי לשמור?');
+  }
+
+  window.addEventListener('beforeunload', (e) => {
+    if (isFormDirty) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
 
   function normalizeDateStr(val) {
     if (!val) return '';
@@ -492,11 +697,16 @@
   }
 
   function goToToday() {
+    if (document.getElementById('dateInput').value === getLocalTodayStr()) return;
+    if (!confirmDiscardIfDirty()) return;
     document.getElementById('dateInput').value = getLocalTodayStr();
-    onDateChange();
+    currentLoadedDate = document.getElementById('dateInput').value;
+    updateDateHumanLabel();
+    loadDateData();
   }
 
   function shiftDate(deltaDays) {
+    if (!confirmDiscardIfDirty()) return;
     const input = document.getElementById('dateInput');
     const [y, m, d] = input.value.split('-').map(Number);
     const dt = new Date(y, m - 1, d + deltaDays);
@@ -504,10 +714,18 @@
     const nm = String(dt.getMonth() + 1).padStart(2, '0');
     const nd = String(dt.getDate()).padStart(2, '0');
     input.value = `${ny}-${nm}-${nd}`;
-    onDateChange();
+    currentLoadedDate = input.value;
+    updateDateHumanLabel();
+    loadDateData();
   }
 
   function onDateChange() {
+    const input = document.getElementById('dateInput');
+    if (currentLoadedDate && input.value !== currentLoadedDate && !confirmDiscardIfDirty()) {
+      input.value = currentLoadedDate;
+      return;
+    }
+    currentLoadedDate = input.value;
     updateDateHumanLabel();
     loadDateData();
   }
@@ -520,10 +738,11 @@
 
     const chipsHtml = availableTags.map(tag => {
       const isSelected = currentTokens.includes(tag);
-      return `<span class="tag-chip ${isSelected ? 'selected' : ''}" onclick="toggleTag('${tag.replace(/'/g, "'")}')">${tag}</span>`;
+      return `<span class="tag-chip ${isSelected ? 'selected' : ''}" data-tag="${escapeHtml(tag)}" onclick="toggleTag(this.dataset.tag)">${escapeHtml(tag)}</span>`;
     }).join('');
 
     container.innerHTML = `${chipsHtml}<span class="tag-chip add-tag-btn" onclick="toggleAddTagBox()">+ תגית</span>`;
+    populateHistoryTagFilter();
   }
 
   function toggleTag(tag) {
@@ -536,6 +755,7 @@
     }
     textarea.value = parts.join(', ');
     renderTags();
+    onDailyInputChange();
   }
 
   function syncTagSelectionFromText() {
@@ -643,7 +863,9 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     const wasQuickSetup = checkQuickSetupHash();
-    document.getElementById('dateInput').value = getLocalTodayStr();
+    const todayStr = getLocalTodayStr();
+    document.getElementById('dateInput').value = todayStr;
+    currentLoadedDate = todayStr;
     updateDateHumanLabel();
 
     if ('serviceWorker' in navigator) {
@@ -660,6 +882,7 @@
     renderTags();
     updateCardHeaders();
     checkNotificationUI();
+    captureFormSnapshot();
     setInterval(checkScheduledNotifications, 30000);
 
     const cfg = getConfig();
@@ -693,6 +916,7 @@
   }
 
   function manualRefresh() {
+    if (!confirmDiscardIfDirty()) return;
     const statusMsg = document.getElementById('statusMsg');
     statusMsg.style.color = 'var(--ds-text-secondary)';
     statusMsg.innerText = 'מרענן נתונים...';
@@ -708,6 +932,7 @@
     document.querySelectorAll('#difficultyGroup .pill').forEach(p => {
       p.classList.toggle('active', p.dataset.val === selectedDifficulty);
     });
+    onDailyInputChange();
   }
 
   function setDifficultyExact(val) {
@@ -722,6 +947,7 @@
     document.querySelectorAll('#nightWakingsGroup .pill').forEach(p => {
       p.classList.toggle('active', p.dataset.val === selectedNightWakings);
     });
+    onDailyInputChange();
   }
 
   function setNightWakingsExact(val) {
@@ -804,9 +1030,10 @@
           const existing = byDate[cleanDate] || {};
           const napStart = normalizeTimeStr(r.napStart) || existing.napStart || '';
           let napEnd = normalizeTimeStr(r.napEnd) || existing.napEnd || '';
-          const napDur = (r.napDurationMinutes !== '' && r.napDurationMinutes !== undefined)
+          const hasNapDur = r.napDurationMinutes !== '' && r.napDurationMinutes !== undefined && r.napDurationMinutes !== null;
+          const napDur = hasNapDur
             ? Number(r.napDurationMinutes)
-            : (existing.napDurationMinutes || '');
+            : (existing.napDurationMinutes !== undefined ? existing.napDurationMinutes : '');
 
           if (!napEnd && napStart && napDur > 0) {
             const startM = timeToMinutes(napStart);
@@ -826,7 +1053,11 @@
             bedTime: normalizeTimeStr(r.bedTime) || existing.bedTime || '',
             sleepDifficulty: normalizeDifficultyEnum(r.sleepDifficulty) || existing.sleepDifficulty || '',
             bedtimeDurationMinutes: r.bedtimeDurationMinutes !== '' && r.bedtimeDurationMinutes !== undefined ? r.bedtimeDurationMinutes : (existing.bedtimeDurationMinutes || ''),
-            notes: r.notes || existing.notes || ''
+            notes: r.notes || existing.notes || '',
+            updatedAt: r.updatedAt || existing.updatedAt || '',
+            morningUpdatedBy: r.morningUpdatedBy || existing.morningUpdatedBy || '',
+            afternoonUpdatedBy: r.afternoonUpdatedBy || existing.afternoonUpdatedBy || '',
+            eveningUpdatedBy: r.eveningUpdatedBy || existing.eveningUpdatedBy || ''
           };
         });
         allRecords = Object.values(byDate);
@@ -837,39 +1068,68 @@
           localStorage.setItem('dean_custom_tags', JSON.stringify(availableTags));
         }
 
-        loadDateData();
+        if (!isFormDirty) {
+          loadDateData();
+        }
         renderHistory();
         if (document.getElementById('insightsView').style.display !== 'none') {
           renderInsights();
         }
       } else {
-        document.getElementById('historyList').innerHTML = '<span style="color: var(--danger)">שגיאת הרשאה: הסיסמה שגויה. בדוק בהגדרות.</span>';
+        document.getElementById('historyList').innerHTML = '<span style="color: var(--ds-danger)">שגיאת הרשאה: הסיסמה שגויה. בדוק בהגדרות.</span>';
       }
     } catch (err) {
       document.getElementById('historyList').innerText = 'שגיאה בטעינת נתונים. בדוק את כתובת הסקריפט והרשאות הגישה.';
     }
   }
 
+  function setUpdatedByBadge(elId, name) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (name) {
+      el.innerText = `עודכן ע״י ${name}`;
+      el.classList.add('visible');
+    } else {
+      el.innerText = '';
+      el.classList.remove('visible');
+    }
+  }
+
   function loadDateData() {
     const selectedDate = document.getElementById('dateInput').value;
+    currentLoadedDate = selectedDate;
     const record = allRecords.find(r => r.date === selectedDate);
 
     document.getElementById('wakeUpTime').value = record ? (record.wakeUpTime || '') : '';
     setNightWakingsExact(record ? record.nightWakings : '');
     document.getElementById('napStart').value = record ? (record.napStart || '') : '';
     document.getElementById('napEnd').value = record ? (record.napEnd || '') : '';
+    skippedNap = Boolean(record && !record.napStart && !record.napEnd && (record.napDurationMinutes === 0 || record.napDurationMinutes === '0'));
+    updateSkipNapUI();
+
     document.getElementById('afternoonActivity').value = record ? (record.afternoonActivity || '') : '';
     document.getElementById('bedTime').value = record ? (record.bedTime || '') : '';
     document.getElementById('bedtimeDurationMinutes').value = record ? (record.bedtimeDurationMinutes || '') : '';
     document.getElementById('notes').value = record ? (record.notes || '') : '';
     setDifficultyExact(record ? record.sleepDifficulty : '');
+
+    setUpdatedByBadge('morningUpdatedByBadge', record ? record.morningUpdatedBy : '');
+    setUpdatedByBadge('afternoonUpdatedByBadge', record ? record.afternoonUpdatedBy : '');
+    setUpdatedByBadge('eveningUpdatedByBadge', record ? record.eveningUpdatedBy : '');
+
+    syncQuickBedtimeChips();
     updateNapDurationHint();
+    updateWakeWindowHint();
     renderTags();
+    captureFormSnapshot();
   }
 
   function editHistoryDate(dateStr) {
+    if (dateStr !== currentLoadedDate && !confirmDiscardIfDirty()) return;
     document.getElementById('dateInput').value = dateStr;
-    onDateChange();
+    currentLoadedDate = dateStr;
+    updateDateHumanLabel();
+    loadDateData();
     switchTab('daily');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -887,9 +1147,9 @@
     btn.innerText = 'שומר...';
     statusMsg.innerText = '';
 
-    const napStartVal = document.getElementById('napStart').value;
-    const napEndVal = document.getElementById('napEnd').value;
-    const calcMins = calcNapMinutes(napStartVal, napEndVal);
+    const napStartVal = skippedNap ? '' : document.getElementById('napStart').value;
+    const napEndVal = skippedNap ? '' : document.getElementById('napEnd').value;
+    const calcMins = skippedNap ? 0 : calcNapMinutes(napStartVal, napEndVal);
 
     const payload = {
       token: cfg.token,
@@ -899,7 +1159,7 @@
       nightWakings: selectedNightWakings,
       napStart: napStartVal,
       napEnd: napEndVal,
-      napDurationMinutes: calcMins !== null ? calcMins : '',
+      napDurationMinutes: skippedNap ? 0 : (calcMins !== null ? calcMins : ''),
       afternoonActivity: document.getElementById('afternoonActivity').value,
       bedTime: document.getElementById('bedTime').value,
       sleepDifficulty: selectedDifficulty,
@@ -915,6 +1175,43 @@
         body: JSON.stringify(payload)
       });
 
+      const idx = allRecords.findIndex(r => r.date === payload.date);
+      const prev = idx >= 0 ? allRecords[idx] : {};
+      const morningChanged = payload.wakeUpTime !== (prev.wakeUpTime || '') || payload.nightWakings !== (prev.nightWakings || '');
+      const afternoonChanged = payload.napStart !== (prev.napStart || '') || payload.napEnd !== (prev.napEnd || '') || String(payload.napDurationMinutes) !== String(prev.napDurationMinutes ?? '') || payload.afternoonActivity !== (prev.afternoonActivity || '');
+      const eveningChanged = payload.bedTime !== (prev.bedTime || '') || payload.sleepDifficulty !== (prev.sleepDifficulty || '') || String(payload.bedtimeDurationMinutes) !== String(prev.bedtimeDurationMinutes ?? '') || payload.notes !== (prev.notes || '');
+
+      const optimisticRecord = {
+        ...prev,
+        date: payload.date,
+        wakeUpTime: payload.wakeUpTime,
+        nightWakings: payload.nightWakings,
+        napStart: payload.napStart,
+        napEnd: payload.napEnd,
+        napDurationMinutes: payload.napDurationMinutes,
+        afternoonActivity: payload.afternoonActivity,
+        bedTime: payload.bedTime,
+        sleepDifficulty: payload.sleepDifficulty,
+        bedtimeDurationMinutes: payload.bedtimeDurationMinutes,
+        notes: payload.notes,
+        morningUpdatedBy: morningChanged ? cfg.userName : (prev.morningUpdatedBy || ''),
+        afternoonUpdatedBy: afternoonChanged ? cfg.userName : (prev.afternoonUpdatedBy || ''),
+        eveningUpdatedBy: eveningChanged ? cfg.userName : (prev.eveningUpdatedBy || '')
+      };
+      if (idx >= 0) allRecords[idx] = optimisticRecord;
+      else allRecords.push(optimisticRecord);
+
+      setUpdatedByBadge('morningUpdatedByBadge', optimisticRecord.morningUpdatedBy);
+      setUpdatedByBadge('afternoonUpdatedByBadge', optimisticRecord.afternoonUpdatedBy);
+      setUpdatedByBadge('eveningUpdatedByBadge', optimisticRecord.eveningUpdatedBy);
+
+      btn.disabled = false;
+      captureFormSnapshot();
+      renderHistory();
+      if (document.getElementById('insightsView').style.display !== 'none') {
+        renderInsights();
+      }
+
       statusMsg.style.color = 'var(--ds-success)';
       statusMsg.innerText = 'נשמר ב-Google Sheets';
       setTimeout(() => {
@@ -922,35 +1219,92 @@
         setTimeout(() => { statusMsg.innerText = ''; }, 2500);
       }, 1200);
     } catch (err) {
+      btn.disabled = false;
+      setDirtyState(isFormDirty);
       statusMsg.style.color = 'var(--ds-danger)';
       statusMsg.innerText = 'שגיאה בשמירה. נסה שוב.';
-    } finally {
-      btn.disabled = false;
-      btn.innerText = 'שמור עדכון';
     }
+  }
+
+  // --- טאב ימים אחרונים (סינון והרחבה) ---
+  function populateHistoryTagFilter() {
+    const select = document.getElementById('historyTagFilter');
+    if (!select) return;
+    const current = select.value;
+    const optionsHtml = ['<option value="">כל הפעילויות</option>']
+      .concat(availableTags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`))
+      .join('');
+    select.innerHTML = optionsHtml;
+    select.value = availableTags.includes(current) ? current : '';
+  }
+
+  function setHistoryDiffFilter(diff) {
+    historyDiffFilter = diff;
+    historyLimit = 14;
+    document.querySelectorAll('#historyFilters .filter-chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.diff === diff);
+    });
+    renderHistory();
+  }
+
+  function setHistoryTagFilter(tag) {
+    historyTagFilter = tag;
+    historyLimit = 14;
+    renderHistory();
+  }
+
+  function loadMoreHistory() {
+    historyLimit += 14;
+    renderHistory();
   }
 
   function renderHistory() {
     const container = document.getElementById('historyList');
     const countBadge = document.getElementById('historyCountBadge');
+    const loadMoreBtn = document.getElementById('historyLoadMoreBtn');
     if (!allRecords.length) {
       countBadge.innerText = '';
+      if (loadMoreBtn) loadMoreBtn.style.display = 'none';
       container.innerHTML = '<span style="color: var(--ds-text-muted)">עדיין אין רשומות.</span>';
       return;
     }
 
-    const sorted = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 14);
-    countBadge.innerText = `${sorted.length} אחרונים`;
+    let filtered = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (historyDiffFilter) {
+      filtered = filtered.filter(r => r.sleepDifficulty === historyDiffFilter);
+    }
+    if (historyTagFilter) {
+      filtered = filtered.filter(r =>
+        (r.afternoonActivity || '').split(',').map(s => s.trim()).includes(historyTagFilter)
+      );
+    }
 
-    container.innerHTML = sorted.map(r => {
+    const visible = filtered.slice(0, historyLimit);
+    countBadge.innerText = filtered.length === visible.length
+      ? `${visible.length} ימים`
+      : `${visible.length} מתוך ${filtered.length}`;
+
+    if (loadMoreBtn) {
+      loadMoreBtn.style.display = filtered.length > historyLimit ? 'block' : 'none';
+    }
+
+    if (!visible.length) {
+      container.innerHTML = '<span style="color: var(--ds-text-muted)">לא נמצאו ימים התואמים לסינון.</span>';
+      return;
+    }
+
+    container.innerHTML = visible.map(r => {
       const wakingsLabel = formatNightWakingsShort(r.nightWakings);
       const wakeText = r.wakeUpTime
         ? `${r.wakeUpTime}${wakingsLabel ? ` (${wakingsLabel} הת׳)` : ''}`
         : (wakingsLabel ? `${wakingsLabel} הת׳` : '-');
 
+      const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
       const mins = calcNapMinutes(r.napStart, r.napEnd) || (Number(r.napDurationMinutes) > 0 ? Number(r.napDurationMinutes) : null);
       let napText = '-';
-      if (r.napStart && r.napEnd) {
+      if (isSkipped) {
+        napText = 'ללא שנ״צ';
+      } else if (r.napStart && r.napEnd) {
         napText = `${r.napStart}–${r.napEnd}${mins ? ` (${mins}ד׳)` : ''}`;
       } else if (r.napStart) {
         napText = `${r.napStart}${mins ? ` (${mins} דק׳)` : ''}`;
@@ -964,31 +1318,88 @@
         : (r.bedtimeDurationMinutes ? `${r.bedtimeDurationMinutes} דק׳` : '-');
 
       return `
-        <div class="history-card" onclick="editHistoryDate('${r.date}')">
+        <div class="history-card" onclick="editHistoryDate('${escapeHtml(r.date)}')">
           <div class="history-header">
             <span class="history-date-label">${formatHebrewDate(r.date)}</span>
             <span class="history-edit-hint">עריכה</span>
           </div>
           <div class="history-grid">
-            <div class="history-cell">קימה: <b>${wakeText}</b></div>
-            <div class="history-cell">שנ״צ: <b>${napText}</b></div>
-            <div class="history-cell">שינה: <b>${r.bedTime || '-'}</b></div>
-            <div class="history-cell">הרדמה: <b>${diffText}</b></div>
+            <div class="history-cell">קימה: <b>${escapeHtml(wakeText)}</b></div>
+            <div class="history-cell">שנ״צ: <b>${escapeHtml(napText)}</b></div>
+            <div class="history-cell">שינה: <b>${escapeHtml(r.bedTime || '-')}</b></div>
+            <div class="history-cell">הרדמה: <b>${escapeHtml(diffText)}</b></div>
           </div>
-          ${r.afternoonActivity ? `<div class="history-activity">אחה״צ: ${r.afternoonActivity}</div>` : ''}
-          ${r.notes ? `<div class="history-notes">הערות: ${r.notes}</div>` : ''}
+          ${r.afternoonActivity ? `<div class="history-activity">אחה״צ: ${escapeHtml(r.afternoonActivity)}</div>` : ''}
+          ${r.notes ? `<div class="history-notes">הערות: ${escapeHtml(r.notes)}</div>` : ''}
         </div>
       `;
     }).join('');
   }
 
-  // --- חישוב תובנות וסטטיסטיקות ---
+  // --- חישוב תובנות, ציר זמן וסטטיסטיקות ---
   function setStatsPeriod(days) {
     statsPeriodDays = days;
     document.getElementById('period7Btn').classList.toggle('active', days === 7);
     document.getElementById('period30Btn').classList.toggle('active', days === 30);
     document.getElementById('periodAllBtn').classList.toggle('active', days === 0);
     renderInsights();
+  }
+
+  function renderTimeline(records) {
+    const container = document.getElementById('timelineChart');
+    if (!container) return;
+    const recent = records.slice(0, 14);
+    if (!recent.length) {
+      container.innerHTML = '<span style="color: var(--ds-text-muted)">אין נתונים להצגת ציר זמן.</span>';
+      return;
+    }
+
+    const START_MIN = 5 * 60;  // 05:00
+    const END_MIN = 23 * 60;   // 23:00
+    const SPAN = END_MIN - START_MIN;
+    const toPct = (mins) => Math.max(0, Math.min(100, ((mins - START_MIN) / SPAN) * 100));
+
+    const rowsHtml = recent.map(r => {
+      const wakeM = timeToMinutes(r.wakeUpTime);
+      const napSM = timeToMinutes(r.napStart);
+      const napEM = timeToMinutes(r.napEnd);
+      let bedM = timeToMinutes(r.bedTime);
+      if (bedM !== null && bedM < 360) bedM += 1440;
+
+      let elements = '';
+      if (napSM !== null && napEM !== null && napEM > napSM) {
+        const left = toPct(napSM);
+        const right = toPct(napEM);
+        const width = Math.max(2, right - left);
+        elements += `<div class="timeline-nap-bar" style="left: ${left.toFixed(1)}%; width: ${width.toFixed(1)}%;" title="שנ״צ: ${r.napStart}–${r.napEnd}"></div>`;
+      }
+      if (wakeM !== null) {
+        elements += `<span class="timeline-dot wake" style="left: ${toPct(wakeM).toFixed(1)}%;" title="קימה: ${r.wakeUpTime}"></span>`;
+      }
+      if (bedM !== null) {
+        elements += `<span class="timeline-dot bed" style="left: ${toPct(bedM).toFixed(1)}%;" title="שינה: ${r.bedTime}"></span>`;
+      }
+
+      const parts = (r.date || '').split('-');
+      const shortDate = parts.length === 3 ? `${parts[2]}/${parts[1]}` : r.date;
+      return `
+        <div class="timeline-row">
+          <span class="timeline-date">${escapeHtml(shortDate)}</span>
+          <div class="timeline-track">${elements}</div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="timeline-list">${rowsHtml}</div>
+      <div class="timeline-axis">
+        <span>05:00</span>
+        <span>09:30</span>
+        <span>14:00</span>
+        <span>18:30</span>
+        <span>23:00</span>
+      </div>
+    `;
   }
 
   function renderInsights() {
@@ -1000,9 +1411,12 @@
       records = records.slice(0, statsPeriodDays);
     }
 
+    renderTimeline(records);
+
     if (!records.length) {
       kpiGrid.innerHTML = '';
       insightsList.innerHTML = '<span style="color: var(--ds-text-muted)">אין מספיק נתונים להצגת תובנות.</span>';
+      lastInsightsSummaryText = '';
       return;
     }
 
@@ -1046,12 +1460,19 @@
     `;
 
     const insights = [];
+    const summaryLines = [];
+    const periodTitle = statsPeriodDays === 7 ? '7 ימים אחרונים' : (statsPeriodDays === 30 ? '30 ימים אחרונים' : 'כל התקופה');
+    summaryLines.push(`סיכום סדר היום של דין (${periodTitle} · ${records.length} ימים):`);
+    summaryLines.push(`• קימה ממוצעת: ${avgWake}`);
+    summaryLines.push(`• שנ״צ ממוצע: ${avgNap}`);
+    summaryLines.push(`• הירדמות ממוצעת: ${avgBed} (משך הרדמה: ${avgBedDur})`);
 
     const diffs = records.map(r => r.sleepDifficulty).filter(Boolean);
     if (diffs.length > 0) {
       const easyCount = diffs.filter(d => d === SLEEP_DIFFICULTY_ENUM.EASY.key).length;
       const pct = Math.round((easyCount / diffs.length) * 100);
       insights.push(`<b>הרדמות קלות:</b> ${easyCount} מתוך ${diffs.length} ערבים (${pct}%) הסתיימו בהרדמה קלה.`);
+      summaryLines.push(`• הרדמות קלות: ${easyCount}/${diffs.length} (${pct}%)`);
     }
 
     const wakingsList = records.map(r => r.nightWakings).filter(Boolean);
@@ -1059,6 +1480,7 @@
       const zeroCount = wakingsList.filter(v => v === NIGHT_WAKINGS_ENUM.NONE.key).length;
       const pctZero = Math.round((zeroCount / wakingsList.length) * 100);
       insights.push(`<b>רציפות שינה:</b> ${zeroCount} מתוך ${wakingsList.length} לילות (${pctZero}%) עברו ללא התעוררויות.`);
+      summaryLines.push(`• לילות רצופים: ${zeroCount}/${wakingsList.length} (${pctZero}%)`);
     }
 
     const longNapBedDurs = records
@@ -1080,17 +1502,44 @@
       insights.push(`<b>קשר בין שנ״צ להרדמה:</b> כשדין ישן 90 דק׳ ומעלה בצהריים, ההרדמה אורכת בממוצע <b>${avgLong} דק׳</b>, לעומת <b>${avgShort} דק׳</b> בימים עם שנ״צ קצר יותר.`);
     }
 
+    // הצלבת פעילות אחה"צ עם משך הרדמה
     const tagCounts = {};
+    const tagBedDurs = {};
     records.forEach(r => {
       if (!r.afternoonActivity) return;
-      r.afternoonActivity.split(',').map(s => s.trim()).filter(Boolean).forEach(t => {
+      const tags = r.afternoonActivity.split(',').map(s => s.trim()).filter(Boolean);
+      const bedDur = Number(r.bedtimeDurationMinutes);
+      tags.forEach(t => {
         tagCounts[t] = (tagCounts[t] || 0) + 1;
+        if (bedDur > 0) {
+          if (!tagBedDurs[t]) tagBedDurs[t] = [];
+          tagBedDurs[t].push(bedDur);
+        }
       });
     });
+
     const topActivities = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
     if (topActivities.length > 0) {
-      const formatted = topActivities.map(([name, cnt]) => `${name} (${cnt})`).join(', ');
+      const formatted = topActivities.map(([name, cnt]) => `${escapeHtml(name)} (${cnt})`).join(', ');
       insights.push(`<b>פעילויות מובילות אחה״צ:</b> ${formatted}.`);
+      summaryLines.push(`• פעילויות מובילות: ${topActivities.map(([name, cnt]) => `${name} (${cnt})`).join(', ')}`);
+    }
+
+    const overallAvgBedDur = bedDurs.length ? (bedDurs.reduce((a, b) => a + b, 0) / bedDurs.length) : null;
+    if (overallAvgBedDur !== null) {
+      const tagCorrelations = Object.entries(tagBedDurs)
+        .filter(([, arr]) => arr.length >= 2)
+        .map(([tag, arr]) => {
+          const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+          return { tag, avg: Math.round(avg), count: arr.length, diff: avg - overallAvgBedDur };
+        })
+        .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+
+      if (tagCorrelations.length > 0 && Math.abs(tagCorrelations[0].diff) >= 2) {
+        const best = tagCorrelations[0];
+        const cmpText = best.diff < 0 ? 'מהר יותר מהממוצע' : 'לאט יותר מהממוצע';
+        insights.push(`<b>השפעת פעילות על הרדמה:</b> בימים שדין היה ב״${escapeHtml(best.tag)}״ (${best.count} ימים), ההרדמה ארכה בממוצע <b>${best.avg} דק׳</b> (${cmpText}).`);
+      }
     }
 
     if (!insights.length) {
@@ -1098,6 +1547,29 @@
     }
 
     insightsList.innerHTML = insights.map(txt => `<div class="insight-row">${txt}</div>`).join('');
+    lastInsightsSummaryText = summaryLines.join('\n');
+  }
+
+  function copyInsightsSummary() {
+    if (!lastInsightsSummaryText) {
+      alert('אין עדיין מספיק נתונים ליצירת סיכום.');
+      return;
+    }
+    const btn = document.getElementById('copySummaryBtn');
+    const onCopied = () => {
+      if (!btn) return;
+      const orig = btn.innerText;
+      btn.innerText = 'הסיכום הועתק!';
+      setTimeout(() => { btn.innerText = orig; }, 2000);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastInsightsSummaryText).then(onCopied).catch(() => {
+        prompt('העתק את הסיכום:', lastInsightsSummaryText);
+      });
+    } else {
+      prompt('העתק את הסיכום:', lastInsightsSummaryText);
+    }
   }
 
   // --- התראות מותנות חכמות ---
@@ -1160,7 +1632,8 @@
       return Boolean(todayRecord.wakeUpTime || todayRecord.nightWakings);
     }
     if (partId === 'afternoon') {
-      return Boolean(todayRecord.napStart || todayRecord.napEnd || todayRecord.napDurationMinutes || todayRecord.afternoonActivity);
+      const hasSkippedNap = todayRecord.napDurationMinutes === 0 || todayRecord.napDurationMinutes === '0';
+      return Boolean(todayRecord.napStart || todayRecord.napEnd || todayRecord.napDurationMinutes || hasSkippedNap || todayRecord.afternoonActivity);
     }
     if (partId === 'evening') {
       return Boolean(todayRecord.bedTime || todayRecord.sleepDifficulty || todayRecord.bedtimeDurationMinutes);
