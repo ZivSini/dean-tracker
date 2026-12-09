@@ -844,11 +844,10 @@ textarea { resize: vertical; min-height: 64px; }
 }
 
 .nap-skip-row {
-  margin-top: 9px;
+  margin-top: 8px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pill-toggle {
@@ -858,18 +857,19 @@ textarea { resize: vertical; min-height: 64px; }
   padding: 6px 12px;
   border-radius: var(--ds-radius-pill);
   border: 1px solid var(--ds-border);
-  background: var(--ds-bg);
+  background: var(--ds-surface-subtle);
   color: var(--ds-text-secondary);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
+  user-select: none;
 }
 
 .pill-toggle.active {
-  background: var(--ds-state-warn-bg);
-  border-color: var(--ds-state-warn-border);
-  color: var(--ds-state-warn-text);
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: #FFFFFF;
 }
 
 .nap-inputs-disabled {
@@ -880,20 +880,21 @@ textarea { resize: vertical; min-height: 64px; }
 .quick-mins-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 7px;
+  margin-top: 9px;
 }
 
 .quick-min-chip {
   background: var(--ds-surface-subtle);
   border: 1px solid var(--ds-border);
   color: var(--ds-text-secondary);
-  padding: 4px 10px;
+  padding: 6px 12px;
   border-radius: var(--ds-radius-pill);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
+  user-select: none;
 }
 
 .quick-min-chip.active {
@@ -903,20 +904,27 @@ textarea { resize: vertical; min-height: 64px; }
 }
 
 .wake-window-hint {
-  margin-top: 8px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--ds-evening-accent);
-  background: var(--ds-evening-soft);
-  padding: 6px 11px;
-  border-radius: var(--ds-radius-sm);
+  margin-top: 10px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ds-text-secondary);
+  background: var(--ds-surface-subtle);
+  border: 1px solid var(--ds-border);
+  padding: 8px 12px;
+  border-radius: var(--ds-radius-md);
   display: none;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .wake-window-hint.visible {
   display: flex;
+}
+
+.wake-window-hint strong {
+  color: var(--ds-text-main);
+  font-weight: 700;
 }
 
 .btn-save.dirty {
