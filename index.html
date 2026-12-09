@@ -81,6 +81,11 @@
         <label>התעוררויות בלילה</label>
         <div class="pill-group-4" id="nightWakingsGroup"></div>
       </div>
+
+      <div class="wake-window-hint" id="nightSleepHint">
+        <span>שנת לילה (מאתמול)</span>
+        <strong id="nightSleepValue"></strong>
+      </div>
     </div>
 
     <!-- צהריים ואחר הצהריים -->
@@ -564,10 +569,51 @@
     return `${hLabel} ו-${m} דקות`;
   }
 
+  function formatCompactHoursMinutes(mins) {
+    if (mins === null || isNaN(mins) || mins <= 0) return '-';
+    const h = Math.floor(mins / 60);
+    const m = Math.round(mins % 60);
+    return `${h}:${String(m).padStart(2, '0')} ש׳`;
+  }
+
+  function getPrevDateStr(yyyyMmDd) {
+    if (!yyyyMmDd || !yyyyMmDd.includes('-')) return '';
+    const [y, m, d] = yyyyMmDd.split('-').map(Number);
+    const dt = new Date(y, m - 1, d - 1);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  }
+
+  function calcNightSleepMinutes(dateStr, wakeTimeStr) {
+    const wakeM = timeToMinutes(wakeTimeStr);
+    if (wakeM === null || !dateStr) return null;
+    const prevDate = getPrevDateStr(dateStr);
+    const prevRec = allRecords.find(r => r.date === prevDate);
+    if (!prevRec || !prevRec.bedTime) return null;
+    const bedM = timeToMinutes(prevRec.bedTime);
+    if (bedM === null) return null;
+    let diff = wakeM - bedM;
+    if (diff < 0) diff += 1440;
+    return diff >= 180 && diff <= 900 ? diff : null;
+  }
+
   function updateWakeWindowHint() {
+    const nightBox = document.getElementById('nightSleepHint');
+    const nightValEl = document.getElementById('nightSleepValue');
+    const wakeVal = document.getElementById('wakeUpTime').value;
+    const selectedDate = document.getElementById('dateInput').value;
+
+    if (nightBox && nightValEl) {
+      const nightMins = calcNightSleepMinutes(selectedDate, wakeVal);
+      if (nightMins !== null) {
+        nightValEl.innerText = formatHumanHoursMinutes(nightMins);
+        nightBox.classList.add('visible');
+      } else {
+        nightBox.classList.remove('visible');
+      }
+    }
+
     const morningBox = document.getElementById('morningWakeWindowHint');
     const morningValEl = document.getElementById('morningWakeWindowValue');
-    const wakeVal = document.getElementById('wakeUpTime').value;
     const napStartVal = document.getElementById('napStart').value;
 
     if (morningBox && morningValEl) {
@@ -1482,6 +1528,32 @@
     const bedDurs = records.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
     const avgBedDur = bedDurs.length ? `${Math.round(bedDurs.reduce((a, b) => a + b, 0) / bedDurs.length)} דק׳` : '-';
 
+    const preBedWakeMins = records.map(r => {
+      const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
+      if (isSkipped || !r.napEnd || !r.bedTime) return null;
+      const napEndM = timeToMinutes(r.napEnd);
+      const bedM = timeToMinutes(r.bedTime);
+      if (napEndM === null || bedM === null) return null;
+      let diff = bedM - napEndM;
+      if (diff < 0) diff += 1440;
+      return diff > 0 && diff <= 720 ? diff : null;
+    }).filter(v => v !== null);
+    const avgPreBedWake = preBedWakeMins.length
+      ? formatCompactHoursMinutes(preBedWakeMins.reduce((a, b) => a + b, 0) / preBedWakeMins.length)
+      : '-';
+
+    const totalSleepMins = records.map(r => {
+      const nightM = calcNightSleepMinutes(r.date, r.wakeUpTime);
+      if (nightM === null) return null;
+      const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
+      const napM = calcNapMinutes(r.napStart, r.napEnd) || (Number(r.napDurationMinutes) > 0 ? Number(r.napDurationMinutes) : 0);
+      if (napM === 0 && !isSkipped) return null;
+      return nightM + napM;
+    }).filter(v => v !== null);
+    const avgTotalSleep = totalSleepMins.length
+      ? formatCompactHoursMinutes(totalSleepMins.reduce((a, b) => a + b, 0) / totalSleepMins.length)
+      : '-';
+
     kpiGrid.innerHTML = `
       <div class="kpi-box">
         <div class="kpi-label">קימה ממוצעת</div>
@@ -1499,6 +1571,14 @@
         <div class="kpi-label">משך הרדמה ממוצע</div>
         <div class="kpi-val">${avgBedDur}</div>
       </div>
+      <div class="kpi-box">
+        <div class="kpi-label">חלון ערות לפני שינה</div>
+        <div class="kpi-val">${avgPreBedWake}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">סה״כ שינה ביממה</div>
+        <div class="kpi-val">${avgTotalSleep}</div>
+      </div>
     `;
 
     const insights = [];
@@ -1508,6 +1588,40 @@
     summaryLines.push(`• קימה ממוצעת: ${avgWake}`);
     summaryLines.push(`• שנ״צ ממוצע: ${avgNap}`);
     summaryLines.push(`• הירדמות ממוצעת: ${avgBed} (משך הרדמה: ${avgBedDur})`);
+    if (avgPreBedWake !== '-') summaryLines.push(`• חלון ערות ממוצע לפני שינה: ${avgPreBedWake}`);
+    if (avgTotalSleep !== '-') summaryLines.push(`• סה״כ שינה ממוצעת ביממה: ${avgTotalSleep}`);
+
+    // השוואת שבוע מול שבוע
+    const allSorted = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (allSorted.length >= 6) {
+      const latestDtStr = allSorted[0].date;
+      const [ly, lm, ld] = latestDtStr.split('-').map(Number);
+      const latestMs = new Date(ly, lm - 1, ld).getTime();
+      const thisWeek = allSorted.filter(r => {
+        const [ry, rm, rd] = (r.date || '').split('-').map(Number);
+        const diffD = Math.round((latestMs - new Date(ry, rm - 1, rd).getTime()) / 86400000);
+        return diffD >= 0 && diffD <= 6;
+      });
+      const prevWeek = allSorted.filter(r => {
+        const [ry, rm, rd] = (r.date || '').split('-').map(Number);
+        const diffD = Math.round((latestMs - new Date(ry, rm - 1, rd).getTime()) / 86400000);
+        return diffD >= 7 && diffD <= 13;
+      });
+
+      if (thisWeek.length >= 3 && prevWeek.length >= 3) {
+        const twBedDurs = thisWeek.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
+        const pwBedDurs = prevWeek.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
+        if (twBedDurs.length >= 2 && pwBedDurs.length >= 2) {
+          const avgTw = Math.round(twBedDurs.reduce((a, b) => a + b, 0) / twBedDurs.length);
+          const avgPw = Math.round(pwBedDurs.reduce((a, b) => a + b, 0) / pwBedDurs.length);
+          const delta = avgTw - avgPw;
+          if (Math.abs(delta) >= 2) {
+            const dirText = delta < 0 ? `מהר יותר ב-${Math.abs(delta)} דק׳` : `לאט יותר ב-${delta} דק׳`;
+            insights.push(`<b>מגמה שבועית:</b> ב-7 הימים האחרונים ההרדמה ארכה בממוצע <b>${avgTw} דק׳</b> — ${dirText} מהשבוע הקודם (${avgPw} דק׳).`);
+          }
+        }
+      }
+    }
 
     const diffs = records.map(r => r.sleepDifficulty).filter(Boolean);
     if (diffs.length > 0) {
