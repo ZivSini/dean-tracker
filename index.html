@@ -161,15 +161,14 @@
         <div>
           <label for="bedtimeDurationMinutes">משך ההרדמה (דקות)</label>
           <input type="number" id="bedtimeDurationMinutes" placeholder="למשל: 20" min="0" max="240" oninput="syncQuickBedtimeChips(); onDailyInputChange();" />
+          <div class="quick-mins-row" id="quickBedtimeMins">
+            <button type="button" class="quick-min-chip" data-mins="10" onclick="setBedtimeMinutes(10)">10 דק׳</button>
+            <button type="button" class="quick-min-chip" data-mins="15" onclick="setBedtimeMinutes(15)">15 דק׳</button>
+            <button type="button" class="quick-min-chip" data-mins="20" onclick="setBedtimeMinutes(20)">20 דק׳</button>
+            <button type="button" class="quick-min-chip" data-mins="30" onclick="setBedtimeMinutes(30)">30 דק׳</button>
+            <button type="button" class="quick-min-chip" data-mins="45" onclick="setBedtimeMinutes(45)">45 דק׳</button>
+          </div>
         </div>
-      </div>
-
-      <div class="quick-mins-row" id="quickBedtimeMins">
-        <button type="button" class="quick-min-chip" data-mins="10" onclick="setBedtimeMinutes(10)">10׳</button>
-        <button type="button" class="quick-min-chip" data-mins="15" onclick="setBedtimeMinutes(15)">15׳</button>
-        <button type="button" class="quick-min-chip" data-mins="20" onclick="setBedtimeMinutes(20)">20׳</button>
-        <button type="button" class="quick-min-chip" data-mins="30" onclick="setBedtimeMinutes(30)">30׳</button>
-        <button type="button" class="quick-min-chip" data-mins="45" onclick="setBedtimeMinutes(45)">45׳</button>
       </div>
 
       <div class="wake-window-hint" id="wakeWindowHint">
@@ -357,7 +356,10 @@
 
   function renderEnumPills() {
     document.getElementById('nightWakingsGroup').innerHTML = Object.values(NIGHT_WAKINGS_ENUM)
-      .map(item => `<div class="pill waking-pill" data-val="${item.key}" onclick="selectNightWakings('${item.key}')">${item.pillLabel}</div>`)
+      .map(item => {
+        const labelHtml = item.key === 'MULTIPLE' ? `<span dir="ltr">${item.pillLabel}</span>` : item.pillLabel;
+        return `<div class="pill waking-pill" data-val="${item.key}" onclick="selectNightWakings('${item.key}')">${labelHtml}</div>`;
+      })
       .join('');
 
     document.getElementById('difficultyGroup').innerHTML = Object.values(SLEEP_DIFFICULTY_ENUM)
@@ -1454,7 +1456,7 @@
     renderTimeline(records);
 
     if (!records.length) {
-      kpiGrid.innerHTML = '';
+      kpiGrid.innerHTML = '<span style="color: var(--ds-text-muted); grid-column: 1 / -1;">אין נתונים להצגת ממוצעים.</span>';
       insightsList.innerHTML = '<span style="color: var(--ds-text-muted)">אין מספיק נתונים להצגת תובנות.</span>';
       lastInsightsSummaryText = '';
       return;

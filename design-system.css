@@ -372,6 +372,10 @@ header h1 {
   border-radius: 6px;
 }
 
+.reminder-badge:empty {
+  display: none;
+}
+
 /* ==========================================================================
    Form Controls & Inputs
    ========================================================================== */
@@ -410,7 +414,23 @@ input:focus, textarea:focus {
 
 textarea { resize: vertical; min-height: 64px; }
 
-.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+.row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+  align-items: start;
+}
+
+.row-2 > * {
+  min-width: 0;
+}
+
+@media (max-width: 460px) {
+  .row-2 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
 
 .time-with-now {
   display: flex;
