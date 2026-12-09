@@ -121,6 +121,11 @@
         <span id="napDurationHintText"></span>
       </div>
 
+      <div class="wake-window-hint" id="morningWakeWindowHint">
+        <span>חלון ערות מהבוקר</span>
+        <strong id="morningWakeWindowValue"></strong>
+      </div>
+
       <div class="field" style="margin-top: 14px;">
         <label for="afternoonActivity">פעילות אחר הצהריים</label>
         <textarea id="afternoonActivity" oninput="syncTagSelectionFromText(); onDailyInputChange();" placeholder="בחר תגית או כתוב חופשי..."></textarea>
@@ -558,6 +563,28 @@
   }
 
   function updateWakeWindowHint() {
+    const morningBox = document.getElementById('morningWakeWindowHint');
+    const morningValEl = document.getElementById('morningWakeWindowValue');
+    const wakeVal = document.getElementById('wakeUpTime').value;
+    const napStartVal = document.getElementById('napStart').value;
+
+    if (morningBox && morningValEl) {
+      const wakeM = timeToMinutes(wakeVal);
+      const napStartM = timeToMinutes(napStartVal);
+      if (!skippedNap && wakeM !== null && napStartM !== null) {
+        let morningDiff = napStartM - wakeM;
+        if (morningDiff < 0) morningDiff += 1440;
+        if (morningDiff > 0 && morningDiff <= 720) {
+          morningValEl.innerText = formatHumanHoursMinutes(morningDiff);
+          morningBox.classList.add('visible');
+        } else {
+          morningBox.classList.remove('visible');
+        }
+      } else {
+        morningBox.classList.remove('visible');
+      }
+    }
+
     const hintBox = document.getElementById('wakeWindowHint');
     const hintLabel = document.getElementById('wakeWindowHintLabel');
     const hintValue = document.getElementById('wakeWindowHintValue');
@@ -565,7 +592,6 @@
 
     const bedVal = document.getElementById('bedTime').value;
     const napEndVal = document.getElementById('napEnd').value;
-    const wakeVal = document.getElementById('wakeUpTime').value;
 
     const bedM = timeToMinutes(bedVal);
     if (bedM === null) {
