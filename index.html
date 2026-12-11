@@ -378,6 +378,7 @@
   let allRecords = [];
   let statsPeriodDays = 7;
   let currentLoadedDate = '';
+  let lastKnownTodayStr = '';
   let initialFormSnapshot = '';
   let isFormDirty = false;
   let historyLimit = 14;
@@ -954,6 +955,7 @@
     const todayStr = getLocalTodayStr();
     document.getElementById('dateInput').value = todayStr;
     currentLoadedDate = todayStr;
+    lastKnownTodayStr = todayStr;
     updateDateHumanLabel();
 
     if ('serviceWorker' in navigator) {
@@ -989,8 +991,24 @@
     }
   });
 
+  function syncTodayDateIfRolledOver() {
+    const newToday = getLocalTodayStr();
+    if (lastKnownTodayStr && newToday !== lastKnownTodayStr) {
+      const dateInput = document.getElementById('dateInput');
+      if (dateInput && dateInput.value === lastKnownTodayStr && !isFormDirty) {
+        dateInput.value = newToday;
+        currentLoadedDate = newToday;
+      }
+      lastKnownTodayStr = newToday;
+      updateDateHumanLabel();
+    } else if (!lastKnownTodayStr) {
+      lastKnownTodayStr = newToday;
+    }
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
+      syncTodayDateIfRolledOver();
       fetchRecords().then(() => checkScheduledNotifications());
     }
   });
@@ -1005,6 +1023,7 @@
 
   function manualRefresh() {
     if (!confirmDiscardIfDirty()) return;
+    syncTodayDateIfRolledOver();
     const statusMsg = document.getElementById('statusMsg');
     statusMsg.style.color = 'var(--ds-text-secondary)';
     statusMsg.innerText = 'מרענן נתונים...';
