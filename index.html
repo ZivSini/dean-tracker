@@ -2299,7 +2299,71 @@
     }
   }
 
-  // --- התראות מותנות חכמות ---
+  // --- התראות מותנות חכמות + Web Push ---
+  const VAPID_PUBLIC_KEY = 'BHr--3XLcBvGRcj5DsKDySLvP7I7x8W88RMVT105CQP0_-1umo2NDY4GD7CZjFoNrKAmajngo4dRqChVJpP8VKI';
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  async function syncPushSubscription() {
+    try {
+      const client = initSupabaseClient();
+      if (!client || !currentSession || !currentSession.user) return null;
+      if (!('Notification' in window) || Notification.permission !== 'granted') return null;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+
+      const subJson = sub.toJSON();
+      const p256dh = subJson && subJson.keys ? subJson.keys.p256dh : '';
+      const auth = subJson && subJson.keys ? subJson.keys.auth : '';
+      if (!sub.endpoint || !p256dh || !auth) return null;
+
+      const prefs = getNotifPrefs();
+      const cfg = getConfig();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jerusalem';
+
+      const { error } = await client.from('push_subscriptions').upsert({
+        user_email: (currentSession.user.email || '').toLowerCase(),
+        user_name: cfg.userName || null,
+        endpoint: sub.endpoint,
+        p256dh,
+        auth,
+        morning_enabled: Boolean(prefs.morning.enabled),
+        morning_time: prefs.morning.time || '07:00',
+        afternoon_enabled: Boolean(prefs.afternoon.enabled),
+        afternoon_time: prefs.afternoon.time || '16:00',
+        evening_enabled: Boolean(prefs.evening.enabled),
+        evening_time: prefs.evening.time || '20:30',
+        timezone: tz
+      }, { onConflict: 'endpoint' });
+
+      if (error) {
+        console.error('syncPushSubscription upsert error:', error);
+        return null;
+      }
+      return sub;
+    } catch (e) {
+      console.error('syncPushSubscription error:', e);
+      return null;
+    }
+  }
+
   function checkNotificationUI() {
     if (!('Notification' in window)) return;
     const banner = document.getElementById('notifBanner');
@@ -2309,7 +2373,7 @@
       .map(p => p.time);
 
     if (Notification.permission === 'default' && activeTimes.length > 0) {
-      document.getElementById('notifBannerText').innerText = `הפעל התראות ל-${activeTimes.join(', ')}`;
+      document.getElementById('notifBannerText').innerText = `הפעל התראות Push ל-${activeTimes.join(', ')}`;
       banner.style.display = 'flex';
     } else {
       banner.style.display = 'none';
@@ -2320,6 +2384,7 @@
     const perm = await Notification.requestPermission();
     checkNotificationUI();
     if (perm === 'granted') {
+      await syncPushSubscription();
       testNotification();
     }
   }
@@ -2338,11 +2403,29 @@
     }
   }
 
-  function testNotification() {
+  async function testNotification() {
     if (Notification.permission !== 'granted') {
       requestNotifPermission();
       return;
     }
+    const sub = await syncPushSubscription();
+    const client = initSupabaseClient();
+    if (sub && client && currentSession) {
+      try {
+        const { data, error } = await client.functions.invoke('send-push-reminders', {
+          body: { mode: 'test', endpoint: sub.endpoint }
+        });
+        if (!error && data && data.sent > 0) {
+          return;
+        }
+        if (error) {
+          console.error('send-push-reminders test error:', error);
+        }
+      } catch (e) {
+        console.error('send-push-reminders invoke error:', e);
+      }
+    }
+
     const prefs = getNotifPrefs();
     const activeTimes = [prefs.morning, prefs.afternoon, prefs.evening]
       .filter(p => p.enabled)
