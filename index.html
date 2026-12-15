@@ -13,6 +13,26 @@
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./design-system.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <style>
+    @keyframes dsSpin { to { transform: rotate(360deg); } }
+    @keyframes dsPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+    .ds-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--ds-border);
+      border-top-color: var(--ds-accent);
+      border-radius: 50%;
+      animation: dsSpin 0.8s linear infinite;
+      margin: 0 auto 12px auto;
+    }
+    .ds-skeleton-bar {
+      height: 14px;
+      border-radius: var(--ds-radius-sm);
+      background: var(--ds-surface-subtle);
+      animation: dsPulse 1.4s ease-in-out infinite;
+      margin-bottom: 10px;
+    }
+  </style>
 </head>
 <body>
 
@@ -23,7 +43,7 @@
       <span class="brand-sub" id="userGreeting">יומן שינה ופעילות</span>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" onclick="manualRefresh()" title="רענן נתונים">רענן</button>
+      <button class="icon-btn" id="refreshHeaderBtn" onclick="manualRefresh()" title="רענן נתונים">רענן</button>
       <button class="icon-btn" onclick="testNotification()" title="בדיקת התראות">🔔</button>
       <button class="icon-btn" onclick="openSettings()" title="הגדרות">⚙️</button>
     </div>
@@ -34,6 +54,14 @@
   <div id="notifBanner" class="banner" style="display: none;">
     <span id="notifBannerText">הפעל התראות לתזכורות יומיות</span>
     <button onclick="requestNotifPermission()">הפעל</button>
+  </div>
+
+  <!-- מצב טעינה ראשוני -->
+  <div id="appLoadingCard" class="card" style="text-align: center; padding: 28px 18px;">
+    <div class="ds-spinner"></div>
+    <div style="font-weight: 600; color: var(--ds-text-main); margin-bottom: 16px;">טוען את היומן של דין...</div>
+    <div class="ds-skeleton-bar" style="width: 78%; margin: 0 auto 10px auto;"></div>
+    <div class="ds-skeleton-bar" style="width: 56%; margin: 0 auto;"></div>
   </div>
 
   <!-- מסך התחברות (Magic Link) -->
@@ -57,14 +85,14 @@
   </div>
 
   <!-- ניווט 3 טאבים -->
-  <div class="tabs" id="mainTabs">
+  <div class="tabs" id="mainTabs" style="display: none;">
     <button class="tab-btn active" id="tabDailyBtn" onclick="switchTab('daily')">מעקב יומי</button>
     <button class="tab-btn" id="tabHistoryBtn" onclick="switchTab('history')">ימים אחרונים</button>
     <button class="tab-btn" id="tabInsightsBtn" onclick="switchTab('insights')">תובנות</button>
   </div>
 
   <!-- טאב 1: מעקב יומי -->
-  <div id="dailyView">
+  <div id="dailyView" style="display: none;">
     <div class="date-strip">
       <button type="button" class="date-nav-btn" onclick="shiftDate(-1)" title="יום קודם">‹</button>
       <div class="date-center">
@@ -299,7 +327,7 @@
 </div>
 
 <!-- סרגל שמירה קבוע בתחתית -->
-<div class="sticky-save-bar" id="stickySaveBar">
+<div class="sticky-save-bar" id="stickySaveBar" style="display: none;">
   <div class="sticky-save-inner">
     <button id="saveBtn" class="btn-save" onclick="saveData()">שמור עדכון</button>
     <div id="statusMsg" class="status-msg"></div>
@@ -1025,7 +1053,23 @@
     return supabaseClient;
   }
 
+  let hasCompletedInitialLoad = false;
+
+  function showAppLoadingState() {
+    const loadingCard = document.getElementById('appLoadingCard');
+    if (loadingCard) loadingCard.style.display = 'block';
+    document.getElementById('authView').style.display = 'none';
+    document.getElementById('mainTabs').style.display = 'none';
+    document.getElementById('dailyView').style.display = 'none';
+    document.getElementById('historyView').style.display = 'none';
+    document.getElementById('insightsView').style.display = 'none';
+    document.getElementById('stickySaveBar').style.display = 'none';
+  }
+
   function setAppAuthenticatedUI(isAuthed, unauthorizedEmail) {
+    const loadingCard = document.getElementById('appLoadingCard');
+    if (loadingCard) loadingCard.style.display = 'none';
+
     const authView = document.getElementById('authView');
     const mainTabs = document.getElementById('mainTabs');
     const dailyView = document.getElementById('dailyView');
@@ -1117,6 +1161,7 @@
       await client.auth.signOut();
     }
     currentSession = null;
+    hasCompletedInitialLoad = false;
     allRecords = [];
     closeSettings();
     setAppAuthenticatedUI(false, '');
@@ -1126,8 +1171,13 @@
   async function handleAuthSession(session) {
     currentSession = session || null;
     if (!session || !session.user) {
+      hasCompletedInitialLoad = false;
       setAppAuthenticatedUI(false, '');
       return;
+    }
+
+    if (!hasCompletedInitialLoad) {
+      showAppLoadingState();
     }
 
     const client = initSupabaseClient();
@@ -1139,6 +1189,7 @@
       .maybeSingle();
 
     if (error || !parentRow) {
+      hasCompletedInitialLoad = false;
       setAppAuthenticatedUI(false, session.user.email || 'לא ידוע');
       return;
     }
@@ -1148,8 +1199,10 @@
     }
 
     updateCardHeaders();
-    setAppAuthenticatedUI(true, '');
     await fetchRecords();
+    hasCompletedInitialLoad = true;
+    setAppAuthenticatedUI(true, '');
+    syncPushSubscription();
     checkScheduledNotifications();
   }
 
@@ -1357,6 +1410,12 @@
     const client = initSupabaseClient();
     if (!client || !currentSession) return;
 
+    const refreshBtn = document.getElementById('refreshHeaderBtn');
+    if (refreshBtn) {
+      refreshBtn.disabled = true;
+      refreshBtn.innerText = 'טוען...';
+    }
+
     try {
       const [recordsRes, tagsRes] = await Promise.all([
         client.from('daily_records').select('*').order('date', { ascending: false }),
@@ -1422,6 +1481,11 @@
       }
     } catch (err) {
       document.getElementById('historyList').innerText = 'שגיאה בטעינת נתונים מ-Supabase. בדוק את החיבור.';
+    } finally {
+      if (refreshBtn) {
+        refreshBtn.disabled = false;
+        refreshBtn.innerText = 'רענן';
+      }
     }
   }
 
