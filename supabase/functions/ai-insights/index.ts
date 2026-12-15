@@ -8,11 +8,12 @@ const corsHeaders = {
 };
 
 const HEBREW_SYSTEM_INSTRUCTION =
-  "אתה יועץ שינה ופעילות לפעוטות. כתוב אך ורק בעברית תקנית, טבעית, בהירה ונקייה משגיאות כתיב. אל תשתמש בניקוד, באותיות זרות או במילים משובשות. תמיד בצע הגהה פנימית לפני החזרת ה-JSON.";
+  "אתה יועץ שינה ופעילות לפעוטות. כתוב אך ורק בעברית תקנית, טבעית, בהירה ונקייה משגיאות כתיב. אל תשתמש בניקוד, באותיות ערביות או באותיות זרות כלשהן (למעט שעות, מספרים ו-AI). תמיד בצע הגהה פנימית לפני החזרת ה-JSON.";
+
+const FOREIGN_SCRIPT_REGEX = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0400-\u04FF\u4E00-\u9FFF]/;
 
 function sanitizeHebrewText(val: unknown): string {
   if (typeof val !== "string") return "";
-  // Strip stray Hebrew cantillation/niqqud marks (U+0591..U+05C7)
   return val.replace(/[\u0591-\u05C7]/g, "").trim();
 }
 
@@ -27,6 +28,66 @@ function sanitizeJsonStrings(obj: unknown): unknown {
     return out;
   }
   return obj;
+}
+
+function hasForeignScript(obj: unknown): boolean {
+  if (typeof obj === "string") return FOREIGN_SCRIPT_REGEX.test(obj);
+  if (Array.isArray(obj)) return obj.some(hasForeignScript);
+  if (obj && typeof obj === "object") {
+    return Object.values(obj).some(hasForeignScript);
+  }
+  return false;
+}
+
+async function generateCleanHebrewJson(
+  geminiApiKey: string,
+  prompt: string
+): Promise<{ data: unknown; model: string }> {
+  const candidateModels = ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
+  let lastError = "";
+
+  for (const model of candidateModels) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const effectivePrompt =
+        attempt === 0
+          ? prompt
+          : `${prompt}\n\nהערה קריטית: בתשובה הקודמת השתרבבו תווים זרים/ערביים. כתוב את כל הטקסט בעברית נקייה בלבד.`;
+
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: HEBREW_SYSTEM_INSTRUCTION }] },
+            contents: [{ parts: [{ text: effectivePrompt }] }],
+            generationConfig: { responseMimeType: "application/json" },
+          }),
+        }
+      );
+
+      if (geminiRes.status === 404) {
+        lastError = await geminiRes.text();
+        break; // try next model
+      }
+
+      if (!geminiRes.ok) {
+        const errText = await geminiRes.text();
+        throw new Error(`Gemini API error (${geminiRes.status}): ${errText}`);
+      }
+
+      const geminiData = await geminiRes.json();
+      const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+      const parsed = sanitizeJsonStrings(JSON.parse(rawText));
+
+      if (!hasForeignScript(parsed)) {
+        return { data: parsed, model };
+      }
+      lastError = `Model ${model} returned foreign script characters`;
+    }
+  }
+
+  throw new Error(lastError || "Failed to generate clean Hebrew response.");
 }
 
 Deno.serve(async (req: Request) => {
@@ -125,7 +186,7 @@ Deno.serve(async (req: Request) => {
           .gt("expires_at", new Date().toISOString())
           .maybeSingle();
 
-        if (cached) {
+        if (cached && !hasForeignScript(cached.insights_json)) {
           return new Response(
             JSON.stringify({ cached: true, prediction: cached.insights_json, model: cached.model }),
             { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -133,7 +194,6 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      const model = "gemini-3.5-flash-lite";
       const prompt = [
         "אתה יועץ שינה לפעוטות. תן המלצה מדויקת לשעת ההשכבה של דין הערב על סמך הנתונים של היום וההיסטוריה שלו מ-21 הימים האחרונים.",
         "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' היום (במקרה כזה חלון הערות נמדד מהבוקר וכדאי להקדים השכבה).",
@@ -142,27 +202,7 @@ Deno.serve(async (req: Request) => {
         "החזר JSON תקין בלבד במבנה: { \"recommendedWindow\": \"HH:MM–HH:MM\", \"idealTime\": \"HH:MM\", \"reason\": \"הסבר קצר של משפט אחד עד שניים בעברית\", \"confidence\": \"high\" | \"medium\" | \"low\" }."
       ].join("\n\n");
 
-      const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: HEBREW_SYSTEM_INSTRUCTION }] },
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
-          })
-        }
-      );
-
-      if (!geminiRes.ok) {
-        const errText = await geminiRes.text();
-        throw new Error(`Gemini API error (${geminiRes.status}): ${errText}`);
-      }
-
-      const geminiData = await geminiRes.json();
-      const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-      const predictionJson = sanitizeJsonStrings(JSON.parse(rawText));
+      const { data: predictionJson, model } = await generateCleanHebrewJson(geminiApiKey, prompt);
 
       const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
       await supabase.from("ai_insights_cache").upsert(
@@ -229,7 +269,7 @@ Deno.serve(async (req: Request) => {
         .gt("expires_at", new Date().toISOString())
         .maybeSingle();
 
-      if (cached) {
+      if (cached && !hasForeignScript(cached.insights_json)) {
         return new Response(
           JSON.stringify({ cached: true, insights: cached.insights_json, model: cached.model }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -237,7 +277,6 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const model = "gemini-3.5-flash-lite";
     const prompt = [
       "אתה יועץ שינה ופעילות לפעוטות. נתח את יומן השינה והפעילות הבא של דין (JSON) ותן תובנות קצרות, חמות ומעשיות בעברית להורים (זיו וספיר).",
       "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' באותו יום; night_wakings: NONE=0, ONCE=1, TWICE=2, MULTIPLE=3+; sleep_difficulty: EASY/MEDIUM/HARD.",
@@ -245,27 +284,7 @@ Deno.serve(async (req: Request) => {
       JSON.stringify(records)
     ].join("\n\n");
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: HEBREW_SYSTEM_INSTRUCTION }] },
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
-        })
-      }
-    );
-
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      throw new Error(`Gemini API error (${geminiRes.status}): ${errText}`);
-    }
-
-    const geminiData = await geminiRes.json();
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-    const insightsJson = sanitizeJsonStrings(JSON.parse(rawText));
+    const { data: insightsJson, model } = await generateCleanHebrewJson(geminiApiKey, prompt);
 
     const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
     await supabase.from("ai_insights_cache").upsert(
