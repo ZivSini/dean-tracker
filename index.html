@@ -202,6 +202,13 @@
         <strong id="wakeWindowHintValue"></strong>
       </div>
 
+      <div id="bedtimePredictionWrap" style="margin-top: 10px;">
+        <button type="button" id="predictBedtimeBtn" class="icon-btn" onclick="predictBedtime(false)" style="width: 100%; justify-content: center; background: var(--ds-accent-soft); border-color: var(--ds-accent-border); color: var(--ds-accent-text); padding: 9px 12px;">
+          ✨ מתי כדאי להשכיב הערב? (AI)
+        </button>
+        <div id="bedtimePredictionResult" style="display: none; margin-top: 8px; padding: 10px 12px; border-radius: var(--ds-radius-md); background: var(--ds-evening-soft); border: 1px solid var(--ds-border); font-size: 0.85rem;"></div>
+      </div>
+
       <div class="field" style="margin-top: 14px;">
         <label>איך הייתה ההרדמה?</label>
         <div class="pill-group" id="difficultyGroup"></div>
@@ -1456,6 +1463,7 @@
     updateNapDurationHint();
     updateWakeWindowHint();
     renderTags();
+    resetBedtimePredictionUI();
     captureFormSnapshot();
   }
 
@@ -2056,6 +2064,87 @@
       `;
     } finally {
       if (refreshBtn) refreshBtn.disabled = false;
+    }
+  }
+
+  function resetBedtimePredictionUI() {
+    const resEl = document.getElementById('bedtimePredictionResult');
+    if (resEl) {
+      resEl.style.display = 'none';
+      resEl.innerHTML = '';
+    }
+  }
+
+  async function predictBedtime(forceRefresh) {
+    const client = initSupabaseClient();
+    if (!client || !currentSession) {
+      setAppAuthenticatedUI(false, '');
+      return;
+    }
+
+    const btn = document.getElementById('predictBedtimeBtn');
+    const resEl = document.getElementById('bedtimePredictionResult');
+    if (!btn || !resEl) return;
+
+    const wakeUpTime = document.getElementById('wakeUpTime').value;
+    const napStart = skippedNap ? '' : document.getElementById('napStart').value;
+    const napEnd = skippedNap ? '' : document.getElementById('napEnd').value;
+    const calcMins = skippedNap ? 0 : calcNapMinutes(napStart, napEnd);
+    const napDurationMinutes = skippedNap ? 0 : (calcMins !== null ? calcMins : null);
+    const afternoonActivity = document.getElementById('afternoonActivity').value.trim();
+    const dateVal = document.getElementById('dateInput').value;
+
+    if (!wakeUpTime && !napEnd && !skippedNap) {
+      resEl.style.display = 'block';
+      resEl.innerHTML = '<span style="color: var(--ds-text-secondary);">הזן קודם שעת התעוררות או שעת סיום שנ״צ (או סמן "ללא שנ״צ") כדי לחשב המלצה.</span>';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'מחשב המלצה...';
+    resEl.style.display = 'block';
+    resEl.innerHTML = '<span style="color: var(--ds-text-secondary);">מנתח את חלונות הערות של דין...</span>';
+
+    try {
+      const { data, error } = await client.functions.invoke('ai-insights', {
+        body: {
+          action: 'bedtime-prediction',
+          date: dateVal,
+          wakeUpTime: wakeUpTime || null,
+          napStart: napStart || null,
+          napEnd: napEnd || null,
+          napDurationMinutes,
+          afternoonActivity: afternoonActivity || null,
+          forceRefresh: Boolean(forceRefresh)
+        }
+      });
+
+      if (error) throw error;
+      if (data && data.error) throw new Error(data.error);
+
+      const p = (data && data.prediction) || {};
+      const win = p.recommendedWindow || p.idealTime || '-';
+      const ideal = p.idealTime ? ` (שעה אידיאלית: <b>${escapeHtml(p.idealTime)}</b>)` : '';
+      resEl.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;">
+          <strong style="color: var(--ds-text-main);">השכבה מומלצת: <span dir="ltr">${escapeHtml(win)}</span></strong>
+          <button type="button" class="icon-btn" onclick="predictBedtime(true)" style="padding: 3px 8px; font-size: 0.74rem;">רענן</button>
+        </div>
+        ${ideal ? `<div style="color: var(--ds-accent-text); font-size: 0.82rem; margin-bottom: 4px;">${ideal}</div>` : ''}
+        ${p.reason ? `<div style="color: var(--ds-text-secondary);">${escapeHtml(p.reason)}</div>` : ''}
+      `;
+    } catch (err) {
+      let msg = (err && err.message) ? err.message : '';
+      try {
+        if (err && err.context && typeof err.context.json === 'function') {
+          const errBody = await err.context.json();
+          if (errBody && errBody.error) msg = errBody.error;
+        }
+      } catch (e) {}
+      resEl.innerHTML = `<span style="color: var(--ds-danger);">שגיאה בחישוב ההמלצה: ${escapeHtml(msg || 'נסה שוב')}</span>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerText = '✨ מתי כדאי להשכיב הערב? (AI)';
     }
   }
 

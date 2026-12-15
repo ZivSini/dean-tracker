@@ -63,7 +63,104 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const { periodDays = 7, forceRefresh = false } = await req.json().catch(() => ({}));
+    const body = await req.json().catch(() => ({}));
+    const action = body?.action || "insights";
+
+    if (action === "bedtime-prediction") {
+      const targetDate = String(body?.date || "");
+      const wakeUpTime = body?.wakeUpTime || null;
+      const napStart = body?.napStart || null;
+      const napEnd = body?.napEnd || null;
+      const napDurationMinutes =
+        body?.napDurationMinutes === 0 || body?.napDurationMinutes === "0"
+          ? 0
+          : (body?.napDurationMinutes ? Number(body.napDurationMinutes) : null);
+      const afternoonActivity = body?.afternoonActivity || null;
+      const forceRefresh = Boolean(body?.forceRefresh);
+
+      const { data: history, error: histErr } = await supabase
+        .from("daily_records")
+        .select("date,wake_up_time,night_wakings,nap_start,nap_end,nap_duration_minutes,afternoon_activity,bed_time,sleep_difficulty,bedtime_duration_minutes,updated_at")
+        .order("date", { ascending: false })
+        .limit(21);
+
+      if (histErr) throw histErr;
+
+      const latestUpdated = (history || []).reduce(
+        (max, r) => (r.updated_at && r.updated_at > max ? r.updated_at : max),
+        ""
+      );
+      const inputsKey = `${targetDate}|${wakeUpTime ?? ""}|${napStart ?? ""}|${napEnd ?? ""}|${napDurationMinutes ?? ""}|${afternoonActivity ?? ""}`;
+      const recordsHash = `${inputsKey}_${history?.length ?? 0}_${latestUpdated}`;
+      const cacheKey = `bedtime_${targetDate || "today"}`;
+
+      if (!forceRefresh) {
+        const { data: cached } = await supabase
+          .from("ai_insights_cache")
+          .select("*")
+          .eq("cache_key", cacheKey)
+          .eq("records_hash", recordsHash)
+          .gt("expires_at", new Date().toISOString())
+          .maybeSingle();
+
+        if (cached) {
+          return new Response(
+            JSON.stringify({ cached: true, prediction: cached.insights_json, model: cached.model }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
+
+      const model = "gemini-3.5-flash-lite";
+      const prompt = [
+        "אתה יועץ שינה לפעוטות. תן המלצה מדויקת לשעת ההשכבה של דין הערב על סמך הנתונים של היום וההיסטוריה שלו מ-21 הימים האחרונים.",
+        "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' היום (במקרה כזה חלון הערות נמדד מהבוקר וכדאי להקדים השכבה).",
+        "נתוני היום: " + JSON.stringify({ date: targetDate, wakeUpTime, napStart, napEnd, napDurationMinutes, afternoonActivity }),
+        "היסטוריית שינה אחרונה: " + JSON.stringify(history ?? []),
+        "החזר JSON תקין בלבד במבנה: { \"recommendedWindow\": \"HH:MM–HH:MM\", \"idealTime\": \"HH:MM\", \"reason\": \"הסבר קצר של משפט אחד עד שניים בעברית\", \"confidence\": \"high\" | \"medium\" | \"low\" }."
+      ].join("\n\n");
+
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        }
+      );
+
+      if (!geminiRes.ok) {
+        const errText = await geminiRes.text();
+        throw new Error(`Gemini API error (${geminiRes.status}): ${errText}`);
+      }
+
+      const geminiData = await geminiRes.json();
+      const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+      const predictionJson = JSON.parse(rawText);
+
+      const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
+      await supabase.from("ai_insights_cache").upsert(
+        {
+          cache_key: cacheKey,
+          period_days: 21,
+          records_hash: recordsHash,
+          insights_json: predictionJson,
+          model,
+          expires_at: expiresAt
+        },
+        { onConflict: "cache_key" }
+      );
+
+      return new Response(
+        JSON.stringify({ cached: false, prediction: predictionJson, model }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const { periodDays = 7, forceRefresh = false } = body;
     const daysNum = Number(periodDays) || 0;
 
     let query = supabase
