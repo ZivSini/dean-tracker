@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dean-tracker-v30';
+const CACHE_NAME = 'dean-tracker-v31';
 const ASSETS = [
   './',
   './index.html',
@@ -31,14 +31,41 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'סדר היום של דין',
+    body: 'תזכורת לעדכון היומן.',
+    tag: 'dean-push',
+    url: './index.html'
+  };
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch (e) {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: './icon.png',
+      badge: './badge.png',
+      vibrate: [200, 100, 200],
+      tag: payload.tag,
+      data: { url: payload.url || './index.html' }
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './index.html';
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       if (clientList.length > 0) {
         return clientList[0].focus();
       }
-      return clients.openWindow('./index.html');
+      return clients.openWindow(targetUrl);
     })
   );
 });
