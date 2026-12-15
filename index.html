@@ -2209,7 +2209,7 @@
           if (errBody && errBody.error) msg = errBody.error;
         }
       } catch (e) {}
-      resEl.innerHTML = `<span style="color: var(--ds-danger);">שגיאה בחישוב ההמלצה: ${escapeHtml(msg || 'נסה שוב')}</span>`;
+      resEl.innerHTML = `<span style="color: var(--ds-danger); display: block; overflow-wrap: anywhere;">שגיאה בחישוב ההמלצה: ${escapeHtml(msg || 'נסה שוב')}</span>`;
     }
   }
 

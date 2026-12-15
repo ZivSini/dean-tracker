@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dean-tracker-v33';
+const CACHE_NAME = 'dean-tracker-v34';
 const ASSETS = [
   './',
   './index.html',

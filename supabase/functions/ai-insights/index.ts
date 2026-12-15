@@ -66,7 +66,7 @@ async function generateCleanHebrewJson(
         }
       );
 
-      if (geminiRes.status === 404) {
+      if (geminiRes.status === 404 || geminiRes.status === 429) {
         lastError = await geminiRes.text();
         break; // try next model
       }
