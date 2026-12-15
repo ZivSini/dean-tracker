@@ -2039,12 +2039,18 @@
       };
       renderAiInsightsPanel();
     } catch (err) {
-      const msg = (err && err.message) ? err.message : '';
+      let msg = (err && err.message) ? err.message : '';
+      try {
+        if (err && err.context && typeof err.context.json === 'function') {
+          const errBody = await err.context.json();
+          if (errBody && errBody.error) msg = errBody.error;
+        }
+      } catch (e) {}
       const friendly = msg.includes('GEMINI_API_KEY')
         ? 'מפתח GEMINI_API_KEY עדיין לא הוגדר ב-Supabase Edge Function Secrets.'
-        : 'לא ניתן להפיק תובנות AI כרגע. ודא שמפתח ה-Gemini מוגדר ונסה שוב.';
+        : (msg ? `שגיאה: ${msg}` : 'לא ניתן להפיק תובנות AI כרגע. ודא שמפתח ה-Gemini מוגדר ונסה שוב.');
       bodyEl.innerHTML = `
-        <div style="color: var(--ds-danger); font-size: 0.85rem; margin-bottom: 10px;">${escapeHtml(friendly)}</div>
+        <div style="color: var(--ds-danger); font-size: 0.85rem; margin-bottom: 10px; direction: ltr; text-align: left; word-break: break-word;">${escapeHtml(friendly)}</div>
         <button type="button" class="btn-save" onclick="fetchAiInsights(${Boolean(forceRefresh)})">נסה שוב</button>
       `;
     } finally {
