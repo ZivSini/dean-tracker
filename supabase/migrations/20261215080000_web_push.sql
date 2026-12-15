@@ -69,6 +69,35 @@ select cron.schedule(
     url := 'https://dfbxhwihbymlcqptlfem.supabase.co/functions/v1/send-push-reminders',
     headers := '{"Content-Type": "application/json"}'::jsonb,
     body := '{"mode": "cron"}'::jsonb
+  )
+  where exists (
+    select 1
+    from public.push_subscriptions ps
+    cross join lateral (
+      select
+        (now() at time zone coalesce(ps.timezone, 'Asia/Jerusalem'))::date as today_d,
+        to_char(now() at time zone coalesce(ps.timezone, 'Asia/Jerusalem'), 'HH24:MI') as now_hm
+    ) t
+    left join public.daily_records dr on dr.date = t.today_d
+    where
+      (
+        ps.morning_enabled
+        and t.now_hm >= ps.morning_time
+        and (ps.last_sent_morning_date is null or ps.last_sent_morning_date < t.today_d)
+        and (dr.date is null or (dr.wake_up_time is null and dr.night_wakings is null))
+      )
+      or (
+        ps.afternoon_enabled
+        and t.now_hm >= ps.afternoon_time
+        and (ps.last_sent_afternoon_date is null or ps.last_sent_afternoon_date < t.today_d)
+        and (dr.date is null or (dr.nap_start is null and dr.nap_end is null and dr.nap_duration_minutes is null and dr.afternoon_activity is null))
+      )
+      or (
+        ps.evening_enabled
+        and t.now_hm >= ps.evening_time
+        and (ps.last_sent_evening_date is null or ps.last_sent_evening_date < t.today_d)
+        and (dr.date is null or (dr.bed_time is null and dr.sleep_difficulty is null and dr.bedtime_duration_minutes is null))
+      )
   );
   $$
 );
