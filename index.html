@@ -273,14 +273,14 @@
       <input type="text" id="userNameInput" placeholder="למשל: זיו או ספיר" />
     </div>
 
-    <div class="modal-section-title">חיבור ל-Google Sheets</div>
+    <div class="modal-section-title">חיבור ל-Supabase</div>
     <div class="field">
-      <label for="scriptUrlInput">כתובת Web App (Apps Script)</label>
-      <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr" />
+      <label for="supabaseUrlInput">כתובת פרויקט (Supabase URL)</label>
+      <input type="url" id="supabaseUrlInput" placeholder="https://xxxx.supabase.co" dir="ltr" />
     </div>
     <div class="field">
-      <label for="apiSecretInput">סיסמת גישה (API Secret)</label>
-      <input type="password" id="apiSecretInput" placeholder="הזן סיסמה" dir="ltr" />
+      <label for="supabaseKeyInput">מפתח גישה ציבורי (Publishable / Anon Key)</label>
+      <input type="password" id="supabaseKeyInput" placeholder="sb_publishable_..." dir="ltr" />
     </div>
     <button type="button" class="btn-share" onclick="copyQuickSetupLink()">העתק קישור הגדרה מהירה לבן/בת הזוג</button>
 
@@ -411,9 +411,10 @@
       if (hash && hash.startsWith('#setup=')) {
         const encoded = hash.slice('#setup='.length);
         const decoded = JSON.parse(decodeURIComponent(atob(encoded)));
-        if (decoded.url && decoded.token) {
-          localStorage.setItem('dean_script_url', decoded.url);
-          localStorage.setItem('dean_api_secret', decoded.token);
+        const key = decoded.key || decoded.token;
+        if (decoded.url && key) {
+          localStorage.setItem('dean_supabase_url', decoded.url.replace(/\/+$/, ''));
+          localStorage.setItem('dean_supabase_key', key);
           history.replaceState(null, '', window.location.pathname + window.location.search);
           return true;
         }
@@ -423,19 +424,19 @@
   }
 
   function copyQuickSetupLink() {
-    const url = document.getElementById('scriptUrlInput').value.trim();
-    const token = document.getElementById('apiSecretInput').value.trim();
-    if (!url || !token) {
-      alert('נא למלא קודם את כתובת ה-Web App ואת הסיסמה.');
+    const url = document.getElementById('supabaseUrlInput').value.trim().replace(/\/+$/, '');
+    const key = document.getElementById('supabaseKeyInput').value.trim();
+    if (!url || !key) {
+      alert('נא למלא קודם את כתובת הפרויקט ואת מפתח הגישה.');
       return;
     }
-    const payload = btoa(encodeURIComponent(JSON.stringify({ url, token })));
+    const payload = btoa(encodeURIComponent(JSON.stringify({ url, key })));
     const baseUrl = window.location.origin + window.location.pathname;
     const shareLink = `${baseUrl}#setup=${payload}`;
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareLink).then(() => {
-        alert('הקישור הועתק! שלח אותו בוואטסאפ — פתיחה שלו תגדיר אוטומטית את החיבור והסיסמה במכשיר השני.');
+        alert('הקישור הועתק! שלח אותו בוואטסאפ — פתיחה שלו תגדיר אוטומטית את החיבור ל-Supabase במכשיר השני.');
       }).catch(() => {
         prompt('העתק את הקישור ושלח:', shareLink);
       });
@@ -879,19 +880,20 @@
     input.value = '';
     document.getElementById('addTagBox').classList.remove('open');
     renderTags();
+    onDailyInputChange();
 
     const cfg = getConfig();
-    if (cfg.url && cfg.token) {
+    if (cfg.url && cfg.key) {
       try {
-        await fetch(cfg.url, {
+        await fetch(`${cfg.url}/rest/v1/activity_tags?on_conflict=name`, {
           method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'addTag',
-            token: cfg.token,
-            tagName: newTag
-          })
+          headers: {
+            'apikey': cfg.key,
+            'Authorization': `Bearer ${cfg.key}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=ignore-duplicates'
+          },
+          body: JSON.stringify({ name: newTag })
         });
       } catch (e) {}
     }
@@ -945,8 +947,8 @@
   function getConfig() {
     return {
       userName: localStorage.getItem('dean_user_name') || '',
-      url: localStorage.getItem('dean_script_url') || '',
-      token: localStorage.getItem('dean_api_secret') || ''
+      url: (localStorage.getItem('dean_supabase_url') || '').replace(/\/+$/, ''),
+      key: localStorage.getItem('dean_supabase_key') || ''
     };
   }
 
@@ -976,12 +978,12 @@
     setInterval(checkScheduledNotifications, 30000);
 
     const cfg = getConfig();
-    if (!cfg.url || !cfg.token || !cfg.userName) {
+    if (!cfg.url || !cfg.key || !cfg.userName) {
       openSettings();
       if (wasQuickSetup) {
-        alert('הקישור והסיסמה הוגדרו אוטומטית! נא להזין רק את השם שלך וללחוץ שמור.');
+        alert('החיבור ל-Supabase הוגדר אוטומטית! נא להזין רק את השם שלך וללחוץ שמור.');
       }
-      if (!cfg.url || !cfg.token) {
+      if (!cfg.url || !cfg.key) {
         document.getElementById('historyList').innerHTML = '<span style="color: var(--ds-text-muted)">הזן פרטים בהגדרות כדי לטעון נתונים.</span>';
       } else {
         fetchRecords().then(() => checkScheduledNotifications());
@@ -1067,8 +1069,8 @@
   function openSettings() {
     const cfg = getConfig();
     document.getElementById('userNameInput').value = cfg.userName;
-    document.getElementById('scriptUrlInput').value = cfg.url;
-    document.getElementById('apiSecretInput').value = cfg.token;
+    document.getElementById('supabaseUrlInput').value = cfg.url;
+    document.getElementById('supabaseKeyInput').value = cfg.key;
 
     const prefs = getNotifPrefs();
     document.getElementById('notifMorningEnabled').checked = prefs.morning.enabled;
@@ -1087,16 +1089,16 @@
 
   function saveSettings() {
     const userName = document.getElementById('userNameInput').value.trim();
-    const url = document.getElementById('scriptUrlInput').value.trim();
-    const token = document.getElementById('apiSecretInput').value.trim();
-    if (!userName || !url || !token) {
-      alert('נא למלא את השם שלך, כתובת ה-Web App והסיסמה.');
+    const url = document.getElementById('supabaseUrlInput').value.trim().replace(/\/+$/, '');
+    const key = document.getElementById('supabaseKeyInput').value.trim();
+    if (!userName || !url || !key) {
+      alert('נא למלא את השם שלך, כתובת הפרויקט ומפתח הגישה.');
       return;
     }
 
     localStorage.setItem('dean_user_name', userName);
-    localStorage.setItem('dean_script_url', url);
-    localStorage.setItem('dean_api_secret', token);
+    localStorage.setItem('dean_supabase_url', url);
+    localStorage.setItem('dean_supabase_key', key);
 
     const newPrefs = {
       morning: {
@@ -1122,71 +1124,81 @@
 
   async function fetchRecords() {
     const cfg = getConfig();
-    if (!cfg.url || !cfg.token) return;
+    if (!cfg.url || !cfg.key) return;
+
+    const headers = {
+      'apikey': cfg.key,
+      'Authorization': `Bearer ${cfg.key}`
+    };
 
     try {
-      const fetchUrl = `${cfg.url}?token=${encodeURIComponent(cfg.token)}&_t=${Date.now()}`;
-      const res = await fetch(fetchUrl);
-      const json = await res.json();
-      if (json.status === 'success') {
-        const rawList = json.data || [];
-        const byDate = {};
-        rawList.forEach(r => {
-          const cleanDate = normalizeDateStr(r.date);
-          if (!cleanDate) return;
-          const existing = byDate[cleanDate] || {};
-          const napStart = normalizeTimeStr(r.napStart) || existing.napStart || '';
-          let napEnd = normalizeTimeStr(r.napEnd) || existing.napEnd || '';
-          const hasNapDur = r.napDurationMinutes !== '' && r.napDurationMinutes !== undefined && r.napDurationMinutes !== null;
-          const napDur = hasNapDur
-            ? Number(r.napDurationMinutes)
-            : (existing.napDurationMinutes !== undefined ? existing.napDurationMinutes : '');
+      const [recordsRes, tagsRes] = await Promise.all([
+        fetch(`${cfg.url}/rest/v1/daily_records?select=*&order=date.desc`, { headers, cache: 'no-store' }),
+        fetch(`${cfg.url}/rest/v1/activity_tags?select=name&order=created_at.asc`, { headers, cache: 'no-store' })
+      ]);
 
-          if (!napEnd && napStart && napDur > 0) {
-            const startM = timeToMinutes(napStart);
-            if (startM !== null) {
-              napEnd = minutesToTime(startM + Number(napDur));
-            }
+      if (!recordsRes.ok) {
+        if (recordsRes.status === 401 || recordsRes.status === 403) {
+          document.getElementById('historyList').innerHTML = '<span style="color: var(--ds-danger)">שגיאת הרשאה: מפתח הגישה שגוי. בדוק בהגדרות.</span>';
+          return;
+        }
+        throw new Error(`HTTP ${recordsRes.status}`);
+      }
+
+      const rawList = await recordsRes.json();
+      allRecords = (Array.isArray(rawList) ? rawList : []).map(r => {
+        const cleanDate = normalizeDateStr(r.date);
+        const napStart = normalizeTimeStr(r.nap_start) || '';
+        let napEnd = normalizeTimeStr(r.nap_end) || '';
+        const hasNapDur = r.nap_duration_minutes !== '' && r.nap_duration_minutes !== undefined && r.nap_duration_minutes !== null;
+        const napDur = hasNapDur ? Number(r.nap_duration_minutes) : '';
+
+        if (!napEnd && napStart && napDur > 0) {
+          const startM = timeToMinutes(napStart);
+          if (startM !== null) {
+            napEnd = minutesToTime(startM + Number(napDur));
           }
+        }
 
-          byDate[cleanDate] = {
-            date: cleanDate,
-            wakeUpTime: normalizeTimeStr(r.wakeUpTime) || existing.wakeUpTime || '',
-            nightWakings: normalizeNightWakingsEnum(r.nightWakings) || existing.nightWakings || '',
-            napStart: napStart,
-            napEnd: napEnd,
-            napDurationMinutes: napDur,
-            afternoonActivity: r.afternoonActivity || existing.afternoonActivity || '',
-            bedTime: normalizeTimeStr(r.bedTime) || existing.bedTime || '',
-            sleepDifficulty: normalizeDifficultyEnum(r.sleepDifficulty) || existing.sleepDifficulty || '',
-            bedtimeDurationMinutes: r.bedtimeDurationMinutes !== '' && r.bedtimeDurationMinutes !== undefined ? r.bedtimeDurationMinutes : (existing.bedtimeDurationMinutes || ''),
-            notes: r.notes || existing.notes || '',
-            updatedAt: r.updatedAt || existing.updatedAt || '',
-            morningUpdatedBy: r.morningUpdatedBy || existing.morningUpdatedBy || '',
-            afternoonUpdatedBy: r.afternoonUpdatedBy || existing.afternoonUpdatedBy || '',
-            eveningUpdatedBy: r.eveningUpdatedBy || existing.eveningUpdatedBy || ''
-          };
-        });
-        allRecords = Object.values(byDate);
+        const hasBedDur = r.bedtime_duration_minutes !== '' && r.bedtime_duration_minutes !== undefined && r.bedtime_duration_minutes !== null;
 
-        if (Array.isArray(json.tags) && json.tags.length > 0) {
-          const merged = Array.from(new Set([...DEFAULT_TAGS, ...availableTags, ...json.tags.map(t => String(t).trim()).filter(Boolean)]));
-          availableTags = merged;
+        return {
+          date: cleanDate,
+          wakeUpTime: normalizeTimeStr(r.wake_up_time) || '',
+          nightWakings: normalizeNightWakingsEnum(r.night_wakings) || '',
+          napStart: napStart,
+          napEnd: napEnd,
+          napDurationMinutes: napDur,
+          afternoonActivity: r.afternoon_activity || '',
+          bedTime: normalizeTimeStr(r.bed_time) || '',
+          sleepDifficulty: normalizeDifficultyEnum(r.sleep_difficulty) || '',
+          bedtimeDurationMinutes: hasBedDur ? Number(r.bedtime_duration_minutes) : '',
+          notes: r.notes || '',
+          updatedAt: r.updated_at || '',
+          morningUpdatedBy: r.morning_updated_by || '',
+          afternoonUpdatedBy: r.afternoon_updated_by || '',
+          eveningUpdatedBy: r.evening_updated_by || ''
+        };
+      }).filter(r => Boolean(r.date));
+
+      if (tagsRes.ok) {
+        const tagsList = await tagsRes.json();
+        if (Array.isArray(tagsList) && tagsList.length > 0) {
+          const dbTags = tagsList.map(t => String(t.name || '').trim()).filter(Boolean);
+          availableTags = Array.from(new Set([...DEFAULT_TAGS, ...availableTags, ...dbTags]));
           localStorage.setItem('dean_custom_tags', JSON.stringify(availableTags));
         }
+      }
 
-        if (!isFormDirty) {
-          loadDateData();
-        }
-        renderHistory();
-        if (document.getElementById('insightsView').style.display !== 'none') {
-          renderInsights();
-        }
-      } else {
-        document.getElementById('historyList').innerHTML = '<span style="color: var(--ds-danger)">שגיאת הרשאה: הסיסמה שגויה. בדוק בהגדרות.</span>';
+      if (!isFormDirty) {
+        loadDateData();
+      }
+      renderHistory();
+      if (document.getElementById('insightsView').style.display !== 'none') {
+        renderInsights();
       }
     } catch (err) {
-      document.getElementById('historyList').innerText = 'שגיאה בטעינת נתונים. בדוק את כתובת הסקריפט והרשאות הגישה.';
+      document.getElementById('historyList').innerText = 'שגיאה בטעינת נתונים מ-Supabase. בדוק את כתובת הפרויקט ומפתח הגישה.';
     }
   }
 
@@ -1243,7 +1255,7 @@
 
   async function saveData() {
     const cfg = getConfig();
-    if (!cfg.url || !cfg.token || !cfg.userName) {
+    if (!cfg.url || !cfg.key || !cfg.userName) {
       openSettings();
       return;
     }
@@ -1254,63 +1266,83 @@
     btn.innerText = 'שומר...';
     statusMsg.innerText = '';
 
+    const dateVal = document.getElementById('dateInput').value;
+    const wakeUpTimeVal = document.getElementById('wakeUpTime').value;
     const napStartVal = skippedNap ? '' : document.getElementById('napStart').value;
     const napEndVal = skippedNap ? '' : document.getElementById('napEnd').value;
     const calcMins = skippedNap ? 0 : calcNapMinutes(napStartVal, napEndVal);
+    const napDurVal = skippedNap ? 0 : (calcMins !== null ? calcMins : '');
+    const afternoonActivityVal = document.getElementById('afternoonActivity').value;
+    const bedTimeVal = document.getElementById('bedTime').value;
+    const bedDurRaw = document.getElementById('bedtimeDurationMinutes').value.trim();
+    const notesVal = document.getElementById('notes').value;
 
-    const payload = {
-      token: cfg.token,
-      updatedBy: cfg.userName,
-      date: document.getElementById('dateInput').value,
-      wakeUpTime: document.getElementById('wakeUpTime').value,
-      nightWakings: selectedNightWakings,
-      napStart: napStartVal,
-      napEnd: napEndVal,
-      napDurationMinutes: skippedNap ? 0 : (calcMins !== null ? calcMins : ''),
-      afternoonActivity: document.getElementById('afternoonActivity').value,
-      bedTime: document.getElementById('bedTime').value,
-      sleepDifficulty: selectedDifficulty,
-      bedtimeDurationMinutes: document.getElementById('bedtimeDurationMinutes').value,
-      notes: document.getElementById('notes').value
+    const idx = allRecords.findIndex(r => r.date === dateVal);
+    const prev = idx >= 0 ? allRecords[idx] : {};
+    const morningChanged = wakeUpTimeVal !== (prev.wakeUpTime || '') || selectedNightWakings !== (prev.nightWakings || '');
+    const afternoonChanged = napStartVal !== (prev.napStart || '') || napEndVal !== (prev.napEnd || '') || String(napDurVal) !== String(prev.napDurationMinutes ?? '') || afternoonActivityVal !== (prev.afternoonActivity || '');
+    const eveningChanged = bedTimeVal !== (prev.bedTime || '') || selectedDifficulty !== (prev.sleepDifficulty || '') || String(bedDurRaw) !== String(prev.bedtimeDurationMinutes ?? '') || notesVal !== (prev.notes || '');
+
+    const morningUpdatedBy = morningChanged ? cfg.userName : (prev.morningUpdatedBy || '');
+    const afternoonUpdatedBy = afternoonChanged ? cfg.userName : (prev.afternoonUpdatedBy || '');
+    const eveningUpdatedBy = eveningChanged ? cfg.userName : (prev.eveningUpdatedBy || '');
+
+    const dbPayload = {
+      date: dateVal,
+      wake_up_time: wakeUpTimeVal || null,
+      night_wakings: selectedNightWakings || null,
+      nap_start: napStartVal || null,
+      nap_end: napEndVal || null,
+      nap_duration_minutes: napDurVal === '' ? null : Number(napDurVal),
+      afternoon_activity: afternoonActivityVal.trim() || null,
+      bed_time: bedTimeVal || null,
+      sleep_difficulty: selectedDifficulty || null,
+      bedtime_duration_minutes: bedDurRaw === '' ? null : Number(bedDurRaw),
+      notes: notesVal.trim() || null,
+      morning_updated_by: morningUpdatedBy || null,
+      afternoon_updated_by: afternoonUpdatedBy || null,
+      evening_updated_by: eveningUpdatedBy || null
     };
 
     try {
-      await fetch(cfg.url, {
+      const res = await fetch(`${cfg.url}/rest/v1/daily_records?on_conflict=date`, {
         method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        headers: {
+          'apikey': cfg.key,
+          'Authorization': `Bearer ${cfg.key}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates,return=representation'
+        },
+        body: JSON.stringify(dbPayload)
       });
 
-      const idx = allRecords.findIndex(r => r.date === payload.date);
-      const prev = idx >= 0 ? allRecords[idx] : {};
-      const morningChanged = payload.wakeUpTime !== (prev.wakeUpTime || '') || payload.nightWakings !== (prev.nightWakings || '');
-      const afternoonChanged = payload.napStart !== (prev.napStart || '') || payload.napEnd !== (prev.napEnd || '') || String(payload.napDurationMinutes) !== String(prev.napDurationMinutes ?? '') || payload.afternoonActivity !== (prev.afternoonActivity || '');
-      const eveningChanged = payload.bedTime !== (prev.bedTime || '') || payload.sleepDifficulty !== (prev.sleepDifficulty || '') || String(payload.bedtimeDurationMinutes) !== String(prev.bedtimeDurationMinutes ?? '') || payload.notes !== (prev.notes || '');
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
 
-      const optimisticRecord = {
+      const savedRecord = {
         ...prev,
-        date: payload.date,
-        wakeUpTime: payload.wakeUpTime,
-        nightWakings: payload.nightWakings,
-        napStart: payload.napStart,
-        napEnd: payload.napEnd,
-        napDurationMinutes: payload.napDurationMinutes,
-        afternoonActivity: payload.afternoonActivity,
-        bedTime: payload.bedTime,
-        sleepDifficulty: payload.sleepDifficulty,
-        bedtimeDurationMinutes: payload.bedtimeDurationMinutes,
-        notes: payload.notes,
-        morningUpdatedBy: morningChanged ? cfg.userName : (prev.morningUpdatedBy || ''),
-        afternoonUpdatedBy: afternoonChanged ? cfg.userName : (prev.afternoonUpdatedBy || ''),
-        eveningUpdatedBy: eveningChanged ? cfg.userName : (prev.eveningUpdatedBy || '')
+        date: dateVal,
+        wakeUpTime: wakeUpTimeVal,
+        nightWakings: selectedNightWakings,
+        napStart: napStartVal,
+        napEnd: napEndVal,
+        napDurationMinutes: napDurVal,
+        afternoonActivity: afternoonActivityVal,
+        bedTime: bedTimeVal,
+        sleepDifficulty: selectedDifficulty,
+        bedtimeDurationMinutes: bedDurRaw === '' ? '' : Number(bedDurRaw),
+        notes: notesVal,
+        morningUpdatedBy,
+        afternoonUpdatedBy,
+        eveningUpdatedBy
       };
-      if (idx >= 0) allRecords[idx] = optimisticRecord;
-      else allRecords.push(optimisticRecord);
+      if (idx >= 0) allRecords[idx] = savedRecord;
+      else allRecords.push(savedRecord);
 
-      setUpdatedByBadge('morningUpdatedByBadge', optimisticRecord.morningUpdatedBy);
-      setUpdatedByBadge('afternoonUpdatedByBadge', optimisticRecord.afternoonUpdatedBy);
-      setUpdatedByBadge('eveningUpdatedByBadge', optimisticRecord.eveningUpdatedBy);
+      setUpdatedByBadge('morningUpdatedByBadge', savedRecord.morningUpdatedBy);
+      setUpdatedByBadge('afternoonUpdatedByBadge', savedRecord.afternoonUpdatedBy);
+      setUpdatedByBadge('eveningUpdatedByBadge', savedRecord.eveningUpdatedBy);
 
       btn.disabled = false;
       captureFormSnapshot();
@@ -1320,11 +1352,11 @@
       }
 
       statusMsg.style.color = 'var(--ds-success)';
-      statusMsg.innerText = 'נשמר ב-Google Sheets';
+      statusMsg.innerText = 'נשמר ב-Supabase';
       setTimeout(() => {
         fetchRecords();
         setTimeout(() => { statusMsg.innerText = ''; }, 2500);
-      }, 1200);
+      }, 600);
     } catch (err) {
       btn.disabled = false;
       setDirtyState(isFormDirty);
