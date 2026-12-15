@@ -117,7 +117,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const model = "gemini-2.5-flash";
+    const model = "gemini-3.5-flash-lite";
     const prompt = [
       "אתה יועץ שינה ופעילות לפעוטות. נתח את יומן השינה והפעילות הבא של דין (JSON) ותן תובנות קצרות, חמות ומעשיות בעברית להורים (זיו וספיר).",
       "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' באותו יום; night_wakings: NONE=0, ONCE=1, TWICE=2, MULTIPLE=3+; sleep_difficulty: EASY/MEDIUM/HARD.",
