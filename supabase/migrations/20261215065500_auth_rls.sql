@@ -30,6 +30,11 @@ grant select, insert, update on public.daily_records to authenticated;
 grant select, insert on public.activity_tags to authenticated;
 grant select on public.ai_insights_cache to authenticated;
 
+grant select on public.allowed_parents to service_role;
+grant select on public.daily_records to service_role;
+grant select, insert, update on public.ai_insights_cache to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
 drop policy if exists "Allow read daily_records" on public.daily_records;
 create policy "Allow read daily_records"
   on public.daily_records for select
