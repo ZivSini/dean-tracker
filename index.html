@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./design-system.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 
@@ -35,8 +36,28 @@
     <button onclick="requestNotifPermission()">הפעל</button>
   </div>
 
+  <!-- מסך התחברות (Magic Link) -->
+  <div id="authView" class="card" style="display: none;">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="stage-dot" style="background: var(--ds-accent);"></span>
+        <h2 class="card-title" id="authCardTitle">התחברות ליומן של דין</h2>
+      </div>
+    </div>
+    <p id="authCardDesc" style="font-size: 0.88rem; color: var(--ds-text-secondary); margin-top: 0;">
+      הזן את כתובת האימייל המורשית שלך לקבלת קישור כניסה חד-פעמי (Magic Link).
+    </p>
+    <div class="field" id="authEmailField">
+      <label for="authEmailInput">כתובת אימייל</label>
+      <input type="email" id="authEmailInput" placeholder="name@gmail.com" dir="ltr" onkeydown="if(event.key==='Enter') sendMagicLink()" />
+    </div>
+    <button type="button" id="authSendBtn" class="btn-save" onclick="sendMagicLink()">שלח לי קישור התחברות</button>
+    <button type="button" id="authSignOutBtn" class="icon-btn" style="display: none; width: 100%; justify-content: center; margin-top: 10px; padding: 11px;" onclick="signOutUser()">התנתק ונסה אימייל אחר</button>
+    <div id="authStatusMsg" class="status-msg" style="margin-top: 10px;"></div>
+  </div>
+
   <!-- ניווט 3 טאבים -->
-  <div class="tabs">
+  <div class="tabs" id="mainTabs">
     <button class="tab-btn active" id="tabDailyBtn" onclick="switchTab('daily')">מעקב יומי</button>
     <button class="tab-btn" id="tabHistoryBtn" onclick="switchTab('history')">ימים אחרונים</button>
     <button class="tab-btn" id="tabInsightsBtn" onclick="switchTab('insights')">תובנות</button>
@@ -272,6 +293,10 @@
       <label for="userNameInput">השם שלך (נשמר במכשיר זה בלבד)</label>
       <input type="text" id="userNameInput" placeholder="למשל: זיו או ספיר" />
     </div>
+    <div id="settingsAuthStatus" style="display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: var(--ds-radius-sm); background: var(--ds-surface-subtle); margin-bottom: 10px; font-size: 0.82rem;">
+      <span id="settingsAuthEmail" dir="ltr" style="color: var(--ds-text-secondary); overflow: hidden; text-overflow: ellipsis;"></span>
+      <button type="button" class="icon-btn" style="padding: 5px 10px; font-size: 0.78rem;" onclick="signOutUser()">התנתק</button>
+    </div>
 
     <div class="modal-section-title">חיבור ל-Supabase</div>
     <div class="field">
@@ -286,7 +311,7 @@
 
     <div class="modal-section-title">שעות התראות חכמות</div>
     <p style="font-size: 0.8rem; color: var(--ds-text-secondary); margin-top: 0;">
-      התראה תקפוץ רק אם החלק הרלוונטי ביום עדיין לא מולא בגיליון.
+      התראה תקפוץ רק אם החלק הרלוונטי ביום עדיין לא מולא ביומן.
     </p>
 
     <div class="notif-row">
@@ -882,25 +907,20 @@
     renderTags();
     onDailyInputChange();
 
-    const cfg = getConfig();
-    if (cfg.url && cfg.key) {
+    const client = initSupabaseClient();
+    if (client && currentSession) {
       try {
-        await fetch(`${cfg.url}/rest/v1/activity_tags?on_conflict=name`, {
-          method: 'POST',
-          headers: {
-            'apikey': cfg.key,
-            'Authorization': `Bearer ${cfg.key}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=ignore-duplicates'
-          },
-          body: JSON.stringify({ name: newTag })
-        });
+        await client.from('activity_tags').upsert(
+          { name: newTag },
+          { onConflict: 'name', ignoreDuplicates: true }
+        );
       } catch (e) {}
     }
   }
 
   // --- ניווט טאבים (מעקב יומי / ימים אחרונים / תובנות) ---
   function switchTab(tab) {
+    currentTab = tab;
     document.getElementById('dailyView').style.display = tab === 'daily' ? 'block' : 'none';
     document.getElementById('historyView').style.display = tab === 'history' ? 'block' : 'none';
     document.getElementById('insightsView').style.display = tab === 'insights' ? 'block' : 'none';
@@ -944,12 +964,198 @@
     }
   }
 
+  let supabaseClient = null;
+  let supabaseClientCfgKey = '';
+  let currentSession = null;
+  let currentTab = 'daily';
+
   function getConfig() {
     return {
       userName: localStorage.getItem('dean_user_name') || '',
       url: (localStorage.getItem('dean_supabase_url') || '').replace(/\/+$/, ''),
       key: localStorage.getItem('dean_supabase_key') || ''
     };
+  }
+
+  function initSupabaseClient() {
+    const cfg = getConfig();
+    if (!cfg.url || !cfg.key || !window.supabase || !window.supabase.createClient) {
+      supabaseClient = null;
+      supabaseClientCfgKey = '';
+      return null;
+    }
+    const cfgKey = `${cfg.url}|${cfg.key}`;
+    if (supabaseClient && supabaseClientCfgKey === cfgKey) {
+      return supabaseClient;
+    }
+    supabaseClient = window.supabase.createClient(cfg.url, cfg.key, {
+      auth: {
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true
+      }
+    });
+    supabaseClientCfgKey = cfgKey;
+    return supabaseClient;
+  }
+
+  function setAppAuthenticatedUI(isAuthed, unauthorizedEmail) {
+    const authView = document.getElementById('authView');
+    const mainTabs = document.getElementById('mainTabs');
+    const dailyView = document.getElementById('dailyView');
+    const historyView = document.getElementById('historyView');
+    const insightsView = document.getElementById('insightsView');
+    const stickySaveBar = document.getElementById('stickySaveBar');
+
+    if (isAuthed) {
+      authView.style.display = 'none';
+      mainTabs.style.display = 'grid';
+      switchTab(currentTab || 'daily');
+      return;
+    }
+
+    mainTabs.style.display = 'none';
+    dailyView.style.display = 'none';
+    historyView.style.display = 'none';
+    insightsView.style.display = 'none';
+    stickySaveBar.style.display = 'none';
+    authView.style.display = 'block';
+
+    const titleEl = document.getElementById('authCardTitle');
+    const descEl = document.getElementById('authCardDesc');
+    const emailField = document.getElementById('authEmailField');
+    const sendBtn = document.getElementById('authSendBtn');
+    const signOutBtn = document.getElementById('authSignOutBtn');
+    const statusEl = document.getElementById('authStatusMsg');
+
+    if (unauthorizedEmail) {
+      titleEl.innerText = 'גישה לא מורשית';
+      descEl.innerText = `האימייל ${unauthorizedEmail} אינו נמצא ברשימת ההורים המורשים ביומן של דין.`;
+      emailField.style.display = 'none';
+      sendBtn.style.display = 'none';
+      signOutBtn.style.display = 'inline-flex';
+      statusEl.innerText = '';
+    } else {
+      titleEl.innerText = 'התחברות ליומן של דין';
+      descEl.innerText = 'הזן את כתובת האימייל המורשית שלך לקבלת קישור כניסה חד-פעמי (Magic Link).';
+      emailField.style.display = 'block';
+      sendBtn.style.display = 'block';
+      signOutBtn.style.display = 'none';
+    }
+  }
+
+  async function sendMagicLink() {
+    const cfg = getConfig();
+    if (!cfg.url || !cfg.key) {
+      openSettings();
+      return;
+    }
+    const client = initSupabaseClient();
+    const email = document.getElementById('authEmailInput').value.trim().toLowerCase();
+    const btn = document.getElementById('authSendBtn');
+    const statusEl = document.getElementById('authStatusMsg');
+
+    if (!email || !email.includes('@')) {
+      statusEl.style.color = 'var(--ds-danger)';
+      statusEl.innerText = 'נא להזין כתובת אימייל תקינה.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'שולח קישור...';
+    statusEl.innerText = '';
+
+    try {
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await client.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: redirectTo }
+      });
+      if (error) throw error;
+
+      localStorage.setItem('dean_last_auth_email', email);
+      statusEl.style.color = 'var(--ds-success)';
+      statusEl.innerText = 'נשלח קישור התחברות למייל! פתח אותו באותו דפדפן כדי להיכנס.';
+    } catch (err) {
+      statusEl.style.color = 'var(--ds-danger)';
+      statusEl.innerText = 'שגיאה בשליחת הקישור. ודא שהאימייל תקין ושהגדרות ה-Auth תקינות.';
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'שלח לי קישור התחברות';
+    }
+  }
+
+  async function signOutUser() {
+    const client = initSupabaseClient();
+    if (client) {
+      await client.auth.signOut();
+    }
+    currentSession = null;
+    allRecords = [];
+    closeSettings();
+    setAppAuthenticatedUI(false, '');
+    document.getElementById('userGreeting').innerText = 'יומן שינה ופעילות';
+  }
+
+  async function handleAuthSession(session) {
+    currentSession = session || null;
+    if (!session || !session.user) {
+      setAppAuthenticatedUI(false, '');
+      return;
+    }
+
+    const client = initSupabaseClient();
+    const userEmail = (session.user.email || '').toLowerCase();
+    const { data: parentRow, error } = await client
+      .from('allowed_parents')
+      .select('display_name')
+      .eq('email', userEmail)
+      .maybeSingle();
+
+    if (error || !parentRow) {
+      setAppAuthenticatedUI(false, session.user.email || 'לא ידוע');
+      return;
+    }
+
+    if (!localStorage.getItem('dean_user_name') && parentRow.display_name) {
+      localStorage.setItem('dean_user_name', parentRow.display_name);
+    }
+
+    updateCardHeaders();
+    setAppAuthenticatedUI(true, '');
+    await fetchRecords();
+    checkScheduledNotifications();
+  }
+
+  async function bootstrapAuthAndApp(wasQuickSetup) {
+    const cfg = getConfig();
+    const savedEmail = localStorage.getItem('dean_last_auth_email') || '';
+    if (savedEmail) {
+      document.getElementById('authEmailInput').value = savedEmail;
+    }
+
+    if (!cfg.url || !cfg.key) {
+      setAppAuthenticatedUI(false, '');
+      openSettings();
+      if (wasQuickSetup) {
+        alert('החיבור ל-Supabase הוגדר אוטומטית!');
+      }
+      return;
+    }
+
+    const client = initSupabaseClient();
+    if (!client) return;
+
+    client.auth.onAuthStateChange((_event, session) => {
+      handleAuthSession(session);
+    });
+
+    const { data } = await client.auth.getSession();
+    await handleAuthSession(data ? data.session : null);
+
+    if (wasQuickSetup && !(data && data.session)) {
+      alert('החיבור ל-Supabase הוגדר אוטומטית! הזן את האימייל שלך לקבלת קישור התחברות.');
+    }
   }
 
   window.addEventListener('DOMContentLoaded', () => {
@@ -977,20 +1183,7 @@
     captureFormSnapshot();
     setInterval(checkScheduledNotifications, 30000);
 
-    const cfg = getConfig();
-    if (!cfg.url || !cfg.key || !cfg.userName) {
-      openSettings();
-      if (wasQuickSetup) {
-        alert('החיבור ל-Supabase הוגדר אוטומטית! נא להזין רק את השם שלך וללחוץ שמור.');
-      }
-      if (!cfg.url || !cfg.key) {
-        document.getElementById('historyList').innerHTML = '<span style="color: var(--ds-text-muted)">הזן פרטים בהגדרות כדי לטעון נתונים.</span>';
-      } else {
-        fetchRecords().then(() => checkScheduledNotifications());
-      }
-    } else {
-      fetchRecords().then(() => checkScheduledNotifications());
-    }
+    bootstrapAuthAndApp(wasQuickSetup);
   });
 
   function syncTodayDateIfRolledOver() {
@@ -1072,6 +1265,15 @@
     document.getElementById('supabaseUrlInput').value = cfg.url;
     document.getElementById('supabaseKeyInput').value = cfg.key;
 
+    const authStatus = document.getElementById('settingsAuthStatus');
+    const authEmail = document.getElementById('settingsAuthEmail');
+    if (currentSession && currentSession.user && currentSession.user.email) {
+      authEmail.innerText = currentSession.user.email;
+      authStatus.style.display = 'flex';
+    } else {
+      authStatus.style.display = 'none';
+    }
+
     const prefs = getNotifPrefs();
     document.getElementById('notifMorningEnabled').checked = prefs.morning.enabled;
     document.getElementById('notifMorningTime').value = prefs.morning.time;
@@ -1091,12 +1293,14 @@
     const userName = document.getElementById('userNameInput').value.trim();
     const url = document.getElementById('supabaseUrlInput').value.trim().replace(/\/+$/, '');
     const key = document.getElementById('supabaseKeyInput').value.trim();
-    if (!userName || !url || !key) {
-      alert('נא למלא את השם שלך, כתובת הפרויקט ומפתח הגישה.');
+    if (!url || !key) {
+      alert('נא למלא את כתובת הפרויקט ומפתח הגישה.');
       return;
     }
 
-    localStorage.setItem('dean_user_name', userName);
+    if (userName) {
+      localStorage.setItem('dean_user_name', userName);
+    }
     localStorage.setItem('dean_supabase_url', url);
     localStorage.setItem('dean_supabase_key', key);
 
@@ -1119,34 +1323,29 @@
     updateCardHeaders();
     checkNotificationUI();
     closeSettings();
-    fetchRecords().then(() => checkScheduledNotifications());
+    bootstrapAuthAndApp(false);
   }
 
   async function fetchRecords() {
-    const cfg = getConfig();
-    if (!cfg.url || !cfg.key) return;
-
-    const headers = {
-      'apikey': cfg.key,
-      'Authorization': `Bearer ${cfg.key}`
-    };
+    const client = initSupabaseClient();
+    if (!client || !currentSession) return;
 
     try {
       const [recordsRes, tagsRes] = await Promise.all([
-        fetch(`${cfg.url}/rest/v1/daily_records?select=*&order=date.desc`, { headers, cache: 'no-store' }),
-        fetch(`${cfg.url}/rest/v1/activity_tags?select=name&order=created_at.asc`, { headers, cache: 'no-store' })
+        client.from('daily_records').select('*').order('date', { ascending: false }),
+        client.from('activity_tags').select('name').order('created_at', { ascending: true })
       ]);
 
-      if (!recordsRes.ok) {
+      if (recordsRes.error) {
         if (recordsRes.status === 401 || recordsRes.status === 403) {
-          document.getElementById('historyList').innerHTML = '<span style="color: var(--ds-danger)">שגיאת הרשאה: מפתח הגישה שגוי. בדוק בהגדרות.</span>';
+          document.getElementById('historyList').innerHTML = '<span style="color: var(--ds-danger)">שגיאת הרשאה: נדרשת התחברות מחדש.</span>';
           return;
         }
-        throw new Error(`HTTP ${recordsRes.status}`);
+        throw recordsRes.error;
       }
 
-      const rawList = await recordsRes.json();
-      allRecords = (Array.isArray(rawList) ? rawList : []).map(r => {
+      const rawList = recordsRes.data || [];
+      allRecords = rawList.map(r => {
         const cleanDate = normalizeDateStr(r.date);
         const napStart = normalizeTimeStr(r.nap_start) || '';
         let napEnd = normalizeTimeStr(r.nap_end) || '';
@@ -1181,13 +1380,10 @@
         };
       }).filter(r => Boolean(r.date));
 
-      if (tagsRes.ok) {
-        const tagsList = await tagsRes.json();
-        if (Array.isArray(tagsList) && tagsList.length > 0) {
-          const dbTags = tagsList.map(t => String(t.name || '').trim()).filter(Boolean);
-          availableTags = Array.from(new Set([...DEFAULT_TAGS, ...availableTags, ...dbTags]));
-          localStorage.setItem('dean_custom_tags', JSON.stringify(availableTags));
-        }
+      if (!tagsRes.error && Array.isArray(tagsRes.data) && tagsRes.data.length > 0) {
+        const dbTags = tagsRes.data.map(t => String(t.name || '').trim()).filter(Boolean);
+        availableTags = Array.from(new Set([...DEFAULT_TAGS, ...availableTags, ...dbTags]));
+        localStorage.setItem('dean_custom_tags', JSON.stringify(availableTags));
       }
 
       if (!isFormDirty) {
@@ -1198,7 +1394,7 @@
         renderInsights();
       }
     } catch (err) {
-      document.getElementById('historyList').innerText = 'שגיאה בטעינת נתונים מ-Supabase. בדוק את כתובת הפרויקט ומפתח הגישה.';
+      document.getElementById('historyList').innerText = 'שגיאה בטעינת נתונים מ-Supabase. בדוק את החיבור.';
     }
   }
 
@@ -1255,7 +1451,12 @@
 
   async function saveData() {
     const cfg = getConfig();
-    if (!cfg.url || !cfg.key || !cfg.userName) {
+    const client = initSupabaseClient();
+    if (!client || !currentSession) {
+      setAppAuthenticatedUI(false, '');
+      return;
+    }
+    if (!cfg.userName) {
       openSettings();
       return;
     }
@@ -1305,19 +1506,13 @@
     };
 
     try {
-      const res = await fetch(`${cfg.url}/rest/v1/daily_records?on_conflict=date`, {
-        method: 'POST',
-        headers: {
-          'apikey': cfg.key,
-          'Authorization': `Bearer ${cfg.key}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates,return=representation'
-        },
-        body: JSON.stringify(dbPayload)
-      });
+      const { error } = await client
+        .from('daily_records')
+        .upsert(dbPayload, { onConflict: 'date' })
+        .select();
 
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+      if (error) {
+        throw error;
       }
 
       const savedRecord = {
