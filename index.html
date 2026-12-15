@@ -271,6 +271,25 @@
       <div id="insightsList"></div>
     </div>
 
+    <div class="card" id="aiInsightsCard">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="stage-dot" style="background: var(--ds-accent);"></span>
+          <h2 class="card-title">תובנות AI (Gemini)</h2>
+        </div>
+        <div class="card-header-meta">
+          <span class="reminder-badge" id="aiCacheBadge" style="display: none;"></span>
+          <button type="button" class="icon-btn" id="aiRefreshBtn" onclick="fetchAiInsights(true)" title="נתח מחדש" style="display: none; padding: 4px 9px; font-size: 0.78rem;">רענן</button>
+        </div>
+      </div>
+      <div id="aiInsightsBody">
+        <p style="font-size: 0.85rem; color: var(--ds-text-secondary); margin: 0 0 12px 0;">
+          קבל ניתוח מותאם אישית של דפוסי השינה, שנ״צ והפעילויות לתקופה הנבחרת.
+        </p>
+        <button type="button" class="btn-save" id="aiGenerateBtn" onclick="fetchAiInsights(false)">הפק תובנות AI לתקופה</button>
+      </div>
+    </div>
+
     <button type="button" class="btn-copy-summary" id="copySummaryBtn" onclick="copyInsightsSummary()">העתק סיכום תקופה לשיתוף</button>
   </div>
 </div>
@@ -1950,6 +1969,87 @@
 
     insightsList.innerHTML = insights.map(txt => `<div class="insight-row">${txt}</div>`).join('');
     lastInsightsSummaryText = summaryLines.join('\n');
+    renderAiInsightsPanel();
+  }
+
+  const aiInsightsMemoryCache = {};
+
+  function renderAiInsightsPanel() {
+    const bodyEl = document.getElementById('aiInsightsBody');
+    const badgeEl = document.getElementById('aiCacheBadge');
+    const refreshBtn = document.getElementById('aiRefreshBtn');
+    if (!bodyEl || !badgeEl || !refreshBtn) return;
+
+    const entry = aiInsightsMemoryCache[statsPeriodDays];
+    if (!entry) {
+      badgeEl.style.display = 'none';
+      refreshBtn.style.display = 'none';
+      bodyEl.innerHTML = `
+        <p style="font-size: 0.85rem; color: var(--ds-text-secondary); margin: 0 0 12px 0;">
+          קבל ניתוח מותאם אישית של דפוסי השינה, שנ״צ והפעילויות לתקופה הנבחרת.
+        </p>
+        <button type="button" class="btn-save" id="aiGenerateBtn" onclick="fetchAiInsights(false)">הפק תובנות AI לתקופה</button>
+      `;
+      return;
+    }
+
+    badgeEl.style.display = 'inline-block';
+    badgeEl.innerText = entry.cached ? 'מהמטמון' : 'עודכן עכשיו';
+    refreshBtn.style.display = 'inline-flex';
+
+    const ins = entry.insights || {};
+    const highlightsHtml = Array.isArray(ins.highlights) && ins.highlights.length
+      ? ins.highlights.map(h => `<div class="insight-row">• ${escapeHtml(h)}</div>`).join('')
+      : '';
+
+    bodyEl.innerHTML = `
+      ${ins.summary ? `<div class="insight-row" style="font-weight: 600;">${escapeHtml(ins.summary)}</div>` : ''}
+      ${highlightsHtml}
+      ${ins.recommendation ? `<div class="insight-row" style="background: var(--ds-accent-soft); border-color: var(--ds-accent-border); color: var(--ds-accent-text);"><b>המלצה להיום:</b> ${escapeHtml(ins.recommendation)}</div>` : ''}
+    `;
+  }
+
+  async function fetchAiInsights(forceRefresh) {
+    const client = initSupabaseClient();
+    if (!client || !currentSession) {
+      setAppAuthenticatedUI(false, '');
+      return;
+    }
+
+    const bodyEl = document.getElementById('aiInsightsBody');
+    const refreshBtn = document.getElementById('aiRefreshBtn');
+    if (refreshBtn) refreshBtn.disabled = true;
+    bodyEl.innerHTML = '<div style="color: var(--ds-text-secondary); font-size: 0.9rem; padding: 8px 0;">מנתח את הנתונים עם Gemini...</div>';
+
+    try {
+      const { data, error } = await client.functions.invoke('ai-insights', {
+        body: { periodDays: statsPeriodDays, forceRefresh: Boolean(forceRefresh) }
+      });
+
+      if (error) {
+        throw error;
+      }
+      if (data && data.error) {
+        throw new Error(data.error);
+      }
+
+      aiInsightsMemoryCache[statsPeriodDays] = {
+        cached: Boolean(data && data.cached),
+        insights: (data && data.insights) || {}
+      };
+      renderAiInsightsPanel();
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : '';
+      const friendly = msg.includes('GEMINI_API_KEY')
+        ? 'מפתח GEMINI_API_KEY עדיין לא הוגדר ב-Supabase Edge Function Secrets.'
+        : 'לא ניתן להפיק תובנות AI כרגע. ודא שמפתח ה-Gemini מוגדר ונסה שוב.';
+      bodyEl.innerHTML = `
+        <div style="color: var(--ds-danger); font-size: 0.85rem; margin-bottom: 10px;">${escapeHtml(friendly)}</div>
+        <button type="button" class="btn-save" onclick="fetchAiInsights(${Boolean(forceRefresh)})">נסה שוב</button>
+      `;
+    } finally {
+      if (refreshBtn) refreshBtn.disabled = false;
+    }
   }
 
   function copyInsightsSummary() {

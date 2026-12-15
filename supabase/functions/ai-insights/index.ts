@@ -17,6 +17,45 @@ Deno.serve(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
+    if (!supabaseUrl || !serviceRoleKey) {
+      return new Response(
+        JSON.stringify({ error: "Supabase environment variables are missing." }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
+    if (!jwt) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization token." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const { data: userData, error: authErr } = await supabase.auth.getUser(jwt);
+    if (authErr || !userData?.user?.email) {
+      return new Response(
+        JSON.stringify({ error: "Invalid or expired session." }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const userEmail = userData.user.email.toLowerCase();
+    const { data: allowedRow } = await supabase
+      .from("allowed_parents")
+      .select("email")
+      .ilike("email", userEmail)
+      .maybeSingle();
+
+    if (!allowedRow) {
+      return new Response(
+        JSON.stringify({ error: "User is not in allowed_parents." }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (!geminiApiKey) {
       return new Response(
         JSON.stringify({ error: "GEMINI_API_KEY is not configured in Edge Function secrets." }),
@@ -25,23 +64,41 @@ Deno.serve(async (req: Request) => {
     }
 
     const { periodDays = 7, forceRefresh = false } = await req.json().catch(() => ({}));
-    const supabase = createClient(supabaseUrl!, serviceRoleKey!);
+    const daysNum = Number(periodDays) || 0;
 
     let query = supabase
       .from("daily_records")
-      .select("*")
+      .select("date,wake_up_time,night_wakings,nap_start,nap_end,nap_duration_minutes,afternoon_activity,bed_time,sleep_difficulty,bedtime_duration_minutes,notes,updated_at")
       .order("date", { ascending: false });
 
-    if (Number(periodDays) > 0) {
-      query = query.limit(Number(periodDays));
+    if (daysNum > 0) {
+      query = query.limit(daysNum);
     }
 
     const { data: records, error: dbErr } = await query;
     if (dbErr) throw dbErr;
 
-    const latestUpdated = records?.[0]?.updated_at ?? "empty";
-    const recordsHash = `${records?.length ?? 0}_${latestUpdated}`;
-    const cacheKey = `insights_${periodDays}d`;
+    if (!records || records.length === 0) {
+      return new Response(
+        JSON.stringify({
+          cached: false,
+          insights: {
+            summary: "אין עדיין מספיק רשומות לניתוח AI.",
+            highlights: [],
+            recommendation: "מלא כמה ימים ביומן כדי לקבל תובנות מותאמות אישית."
+          },
+          model: null
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const latestUpdated = records.reduce(
+      (max, r) => (r.updated_at && r.updated_at > max ? r.updated_at : max),
+      ""
+    );
+    const recordsHash = `${records.length}_${latestUpdated}`;
+    const cacheKey = `insights_${daysNum}d`;
 
     if (!forceRefresh) {
       const { data: cached } = await supabase
@@ -62,10 +119,10 @@ Deno.serve(async (req: Request) => {
 
     const model = "gemini-2.5-flash";
     const prompt = [
-      "אתה יועץ שינה ופעילות לילדים. נתח את יומן השינה הבא של דין (JSON) ותן 3-4 תובנות קצרות ומעשיות בעברית להורים (זיו וספיר).",
-      "התייחס לשעות קימה, שנ״צ (שים לב ש-nap_duration_minutes = 0 משמעו ללא שנ״צ), פעילות אחה״צ, חלונות ערות ומשך ההרדמה.",
-      "החזר JSON תקין במבנה: { \"summary\": string, \"highlights\": string[], \"recommendation\": string }.",
-      JSON.stringify(records ?? [])
+      "אתה יועץ שינה ופעילות לפעוטות. נתח את יומן השינה והפעילות הבא של דין (JSON) ותן תובנות קצרות, חמות ומעשיות בעברית להורים (זיו וספיר).",
+      "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' באותו יום; night_wakings: NONE=0, ONCE=1, TWICE=2, MULTIPLE=3+; sleep_difficulty: EASY/MEDIUM/HARD.",
+      "החזר JSON תקין בלבד במבנה: { \"summary\": string, \"highlights\": string[], \"recommendation\": string } (עד 3-4 נקודות ב-highlights, משפט אחד קצר לכל נקודה).",
+      JSON.stringify(records)
     ].join("\n\n");
 
     const geminiRes = await fetch(
@@ -93,7 +150,7 @@ Deno.serve(async (req: Request) => {
     await supabase.from("ai_insights_cache").upsert(
       {
         cache_key: cacheKey,
-        period_days: Number(periodDays),
+        period_days: daysNum,
         records_hash: recordsHash,
         insights_json: insightsJson,
         model,
