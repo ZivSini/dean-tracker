@@ -7,6 +7,28 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const HEBREW_SYSTEM_INSTRUCTION =
+  "אתה יועץ שינה ופעילות לפעוטות. כתוב אך ורק בעברית תקנית, טבעית, בהירה ונקייה משגיאות כתיב. אל תשתמש בניקוד, באותיות זרות או במילים משובשות. תמיד בצע הגהה פנימית לפני החזרת ה-JSON.";
+
+function sanitizeHebrewText(val: unknown): string {
+  if (typeof val !== "string") return "";
+  // Strip stray Hebrew cantillation/niqqud marks (U+0591..U+05C7)
+  return val.replace(/[\u0591-\u05C7]/g, "").trim();
+}
+
+function sanitizeJsonStrings(obj: unknown): unknown {
+  if (typeof obj === "string") return sanitizeHebrewText(obj);
+  if (Array.isArray(obj)) return obj.map(sanitizeJsonStrings);
+  if (obj && typeof obj === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(obj)) {
+      out[k] = sanitizeJsonStrings(v);
+    }
+    return out;
+  }
+  return obj;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -126,8 +148,9 @@ Deno.serve(async (req: Request) => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            systemInstruction: { parts: [{ text: HEBREW_SYSTEM_INSTRUCTION }] },
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: "application/json" }
+            generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
           })
         }
       );
@@ -139,7 +162,7 @@ Deno.serve(async (req: Request) => {
 
       const geminiData = await geminiRes.json();
       const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-      const predictionJson = JSON.parse(rawText);
+      const predictionJson = sanitizeJsonStrings(JSON.parse(rawText));
 
       const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
       await supabase.from("ai_insights_cache").upsert(
@@ -228,8 +251,9 @@ Deno.serve(async (req: Request) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          systemInstruction: { parts: [{ text: HEBREW_SYSTEM_INSTRUCTION }] },
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json" }
+          generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
         })
       }
     );
@@ -241,7 +265,7 @@ Deno.serve(async (req: Request) => {
 
     const geminiData = await geminiRes.json();
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-    const insightsJson = JSON.parse(rawText);
+    const insightsJson = sanitizeJsonStrings(JSON.parse(rawText));
 
     const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
     await supabase.from("ai_insights_cache").upsert(
