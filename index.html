@@ -114,7 +114,6 @@
         </div>
         <div class="card-header-meta">
           <span class="card-meta-by" id="morningUpdatedByBadge"></span>
-          <span class="reminder-badge" id="morningBadge">07:00</span>
         </div>
       </div>
 
@@ -146,7 +145,6 @@
         </div>
         <div class="card-header-meta">
           <span class="card-meta-by" id="afternoonUpdatedByBadge"></span>
-          <span class="reminder-badge" id="afternoonBadge">16:00</span>
         </div>
       </div>
 
@@ -200,7 +198,6 @@
         </div>
         <div class="card-header-meta">
           <span class="card-meta-by" id="eveningUpdatedByBadge"></span>
-          <span class="reminder-badge" id="eveningBadge">20:30</span>
         </div>
       </div>
 
@@ -1007,11 +1004,6 @@
   }
 
   function updateCardHeaders() {
-    const prefs = getNotifPrefs();
-    document.getElementById('morningBadge').innerText = prefs.morning.enabled ? prefs.morning.time : 'כבוי';
-    document.getElementById('afternoonBadge').innerText = prefs.afternoon.enabled ? prefs.afternoon.time : 'כבוי';
-    document.getElementById('eveningBadge').innerText = prefs.evening.enabled ? prefs.evening.time : 'כבוי';
-
     const cfg = getConfig();
     if (cfg.userName) {
       document.getElementById('userGreeting').innerText = `מחובר/ת: ${cfg.userName}`;
