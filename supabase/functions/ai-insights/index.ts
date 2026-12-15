@@ -183,7 +183,7 @@ Deno.serve(async (req: Request) => {
           .select("*")
           .eq("cache_key", cacheKey)
           .eq("records_hash", recordsHash)
-          .gt("expires_at", new Date().toISOString())
+          .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
           .maybeSingle();
 
         if (cached && !hasForeignScript(cached.insights_json)) {
@@ -204,7 +204,6 @@ Deno.serve(async (req: Request) => {
 
       const { data: predictionJson, model } = await generateCleanHebrewJson(geminiApiKey, prompt);
 
-      const expiresAt = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
       await supabase.from("ai_insights_cache").upsert(
         {
           cache_key: cacheKey,
@@ -212,7 +211,7 @@ Deno.serve(async (req: Request) => {
           records_hash: recordsHash,
           insights_json: predictionJson,
           model,
-          expires_at: expiresAt
+          expires_at: null
         },
         { onConflict: "cache_key" }
       );
