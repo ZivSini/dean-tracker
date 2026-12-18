@@ -77,8 +77,16 @@ async function generateCleanHebrewJson(
       }
 
       const geminiData = await geminiRes.json();
-      const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
-      const parsed = sanitizeJsonStrings(JSON.parse(rawText));
+      let rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
+      rawText = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+      let parsed: unknown;
+      try {
+        parsed = sanitizeJsonStrings(JSON.parse(rawText));
+      } catch (parseErr) {
+        lastError = `Model ${model} returned invalid JSON: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`;
+        continue;
+      }
 
       if (!hasForeignScript(parsed)) {
         return { data: parsed, model };
