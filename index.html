@@ -386,10 +386,6 @@
       <input type="time" id="notifEveningTime" value="20:30" />
     </div>
 
-    <div class="modal-section-title">תחזוקת AI</div>
-    <button type="button" id="backfillBedtimeBtn" class="btn-share" onclick="runBedtimeBackfill()">השלם המלצות השכבה לימים חסרים (AI)</button>
-    <div id="backfillBedtimeStatus" style="font-size: 0.8rem; color: var(--ds-text-secondary); margin-top: 6px; min-height: 18px;"></div>
-
     <div style="display: flex; gap: 10px; margin-top: 18px;">
       <button class="btn-save" style="padding: 11px;" onclick="saveSettings()">שמור הגדרות</button>
       <button class="icon-btn" style="padding: 11px 16px;" onclick="closeSettings()">ביטול</button>
@@ -990,6 +986,9 @@
       renderHistory();
     } else if (tab === 'insights') {
       renderInsights();
+      if (!hasLoadedAiCacheFromDb) {
+        loadCachedAiInsights();
+      }
     }
   }
 
@@ -2050,7 +2049,12 @@
     if (!bodyEl || !badgeEl || !refreshBtn) return;
 
     const entry = aiInsightsMemoryCache[statsPeriodDays];
-    if (!entry) {
+    if (entry && entry.expiresAt && new Date(entry.expiresAt).getTime() <= Date.now()) {
+      delete aiInsightsMemoryCache[statsPeriodDays];
+    }
+    const validEntry = aiInsightsMemoryCache[statsPeriodDays];
+
+    if (!validEntry) {
       badgeEl.style.display = 'none';
       refreshBtn.style.display = 'none';
       bodyEl.innerHTML = `
@@ -2063,10 +2067,10 @@
     }
 
     badgeEl.style.display = 'inline-block';
-    badgeEl.innerText = entry.cached ? 'מהמטמון' : 'עודכן עכשיו';
+    badgeEl.innerText = validEntry.cached ? 'מהמטמון (6 ש׳)' : 'עודכן עכשיו';
     refreshBtn.style.display = 'inline-flex';
 
-    const ins = entry.insights || {};
+    const ins = validEntry.insights || {};
     const highlightsHtml = Array.isArray(ins.highlights) && ins.highlights.length
       ? ins.highlights.map(h => `<div class="insight-row">• ${escapeHtml(h)}</div>`).join('')
       : '';
@@ -2076,6 +2080,32 @@
       ${highlightsHtml}
       ${ins.recommendation ? `<div class="insight-row" style="background: var(--ds-accent-soft); border-color: var(--ds-accent-border); color: var(--ds-accent-text);"><b>המלצה להיום:</b> ${escapeHtml(ins.recommendation)}</div>` : ''}
     `;
+  }
+
+  let hasLoadedAiCacheFromDb = false;
+
+  async function loadCachedAiInsights() {
+    const client = initSupabaseClient();
+    if (!client || !currentSession) return;
+    try {
+      const { data, error } = await client
+        .from('ai_insights_cache')
+        .select('period_days,insights_json,expires_at')
+        .like('cache_key', 'insights_%')
+        .gt('expires_at', new Date().toISOString());
+
+      if (!error && Array.isArray(data)) {
+        data.forEach(row => {
+          aiInsightsMemoryCache[Number(row.period_days)] = {
+            cached: true,
+            insights: row.insights_json || {},
+            expiresAt: row.expires_at
+          };
+        });
+        hasLoadedAiCacheFromDb = true;
+        renderAiInsightsPanel();
+      }
+    } catch (e) {}
   }
 
   async function fetchAiInsights(forceRefresh) {
@@ -2104,7 +2134,8 @@
 
       aiInsightsMemoryCache[statsPeriodDays] = {
         cached: Boolean(data && data.cached),
-        insights: (data && data.insights) || {}
+        insights: (data && data.insights) || {},
+        expiresAt: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString()
       };
       renderAiInsightsPanel();
     } catch (err) {
@@ -2270,90 +2301,6 @@
         }
       } catch (e) {}
       resEl.innerHTML = `<span style="color: var(--ds-danger); display: block; overflow-wrap: anywhere;">שגיאה בחישוב ההמלצה: ${escapeHtml(msg || 'נסה שוב')}</span>`;
-    }
-  }
-
-  async function runBedtimeBackfill() {
-    const client = initSupabaseClient();
-    const btn = document.getElementById('backfillBedtimeBtn');
-    const statusEl = document.getElementById('backfillBedtimeStatus');
-    if (!client || !currentSession) {
-      if (statusEl) statusEl.innerText = 'יש להתחבר קודם כדי להריץ את ה-AI.';
-      return;
-    }
-
-    const candidates = allRecords.filter(r => {
-      const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
-      const hasMorning = Boolean(r.wakeUpTime && r.nightWakings);
-      const hasAfternoon = Boolean(isSkipped || (r.napStart && r.napEnd));
-      return Boolean(r.date && hasMorning && hasAfternoon);
-    }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-
-    if (!candidates.length) {
-      statusEl.innerText = 'אין רשומות עם נתוני בוקר וצהריים מלאים.';
-      return;
-    }
-
-    btn.disabled = true;
-    btn.innerText = 'בודק ימים חסרים...';
-    statusEl.style.color = 'var(--ds-text-secondary)';
-    statusEl.innerText = '';
-
-    try {
-      const { data: existingRows } = await client
-        .from('ai_insights_cache')
-        .select('cache_key')
-        .like('cache_key', 'bedtime_%');
-
-      const cachedSet = new Set((existingRows || []).map(x => x.cache_key));
-      const missing = candidates.filter(r => !cachedSet.has(`bedtime_${r.date}`));
-
-      if (!missing.length) {
-        statusEl.style.color = 'var(--ds-success)';
-        statusEl.innerText = `כל ${candidates.length} הימים כבר שמורים במטמון לתמיד.`;
-        return;
-      }
-
-      let doneCount = 0;
-      for (let i = 0; i < missing.length; i++) {
-        const r = missing[i];
-        const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
-        const napDur = isSkipped ? 0 : (r.napDurationMinutes !== '' && r.napDurationMinutes !== null ? Number(r.napDurationMinutes) : null);
-
-        btn.innerText = `מחשב ${i + 1} מתוך ${missing.length}...`;
-        statusEl.innerText = `מעבד את ${r.date}...`;
-
-        const { data, error } = await client.functions.invoke('ai-insights', {
-          body: {
-            action: 'bedtime-prediction',
-            date: r.date,
-            wakeUpTime: r.wakeUpTime || null,
-            napStart: isSkipped ? null : (r.napStart || null),
-            napEnd: isSkipped ? null : (r.napEnd || null),
-            napDurationMinutes: napDur,
-            afternoonActivity: r.afternoonActivity || null,
-            forceRefresh: false
-          }
-        });
-
-        if (!error && data && data.prediction) {
-          doneCount++;
-        }
-
-        if (i < missing.length - 1) {
-          await new Promise(resolve => setTimeout(resolve, 1500));
-        }
-      }
-
-      statusEl.style.color = 'var(--ds-success)';
-      statusEl.innerText = `הושלם! ${doneCount} מתוך ${missing.length} ימים חושבו ונשמרו במטמון לתמיד.`;
-      maybeAutoPredictBedtime(true);
-    } catch (err) {
-      statusEl.style.color = 'var(--ds-danger)';
-      statusEl.innerText = 'אירעה שגיאה חלקית. אפשר ללחוץ שוב להשלמת הימים שנותרו.';
-    } finally {
-      btn.disabled = false;
-      btn.innerText = 'השלם המלצות השכבה לימים חסרים (AI)';
     }
   }
 
