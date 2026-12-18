@@ -169,12 +169,8 @@ Deno.serve(async (req: Request) => {
 
       if (histErr) throw histErr;
 
-      const latestUpdated = (history || []).reduce(
-        (max, r) => (r.updated_at && r.updated_at > max ? r.updated_at : max),
-        ""
-      );
       const inputsKey = `${targetDate}|${wakeUpTime ?? ""}|${napStart ?? ""}|${napEnd ?? ""}|${napDurationMinutes ?? ""}|${afternoonActivity ?? ""}`;
-      const recordsHash = `${inputsKey}_${history?.length ?? 0}_${latestUpdated}`;
+      const recordsHash = inputsKey;
       const cacheKey = `bedtime_${targetDate || "today"}`;
 
       if (!forceRefresh) {
