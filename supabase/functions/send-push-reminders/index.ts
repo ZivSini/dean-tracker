@@ -130,7 +130,8 @@ Deno.serve(async (req: Request) => {
               body: "מעולה — תקבל תזכורות חכמות גם כשהאפליקציה סגורה.",
               tag: "dean-test-push",
               url: "./index.html",
-            })
+            }),
+            { urgency: "high", TTL: 3600 }
           );
           sent++;
         } catch (err: unknown) {
@@ -191,7 +192,8 @@ Deno.serve(async (req: Request) => {
               body: copy.body,
               tag: `dean-${part}-${dateStr}`,
               url: "./index.html",
-            })
+            }),
+            { urgency: "high", TTL: 3600 }
           );
           updates[`last_sent_${part}_date`] = dateStr;
           sentCount++;
