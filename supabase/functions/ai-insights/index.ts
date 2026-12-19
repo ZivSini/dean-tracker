@@ -235,7 +235,16 @@ Deno.serve(async (req: Request) => {
       .order("date", { ascending: false });
 
     if (daysNum > 0) {
-      query = query.limit(daysNum);
+      const todayIl = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Jerusalem",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+      const [ty, tm, td] = todayIl.split("-").map(Number);
+      const startDt = new Date(Date.UTC(ty, tm - 1, td - Math.max(0, daysNum - 1)));
+      const startStr = startDt.toISOString().slice(0, 10);
+      query = query.gte("date", startStr).lte("date", todayIl);
     }
 
     const { data: records, error: dbErr } = await query;

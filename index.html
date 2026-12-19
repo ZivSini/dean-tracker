@@ -269,10 +269,23 @@
   <!-- טאב 3: תובנות וסטטיסטיקות -->
   <div id="insightsView" style="display: none;">
     <div class="stats-period-bar">
-      <button class="period-btn active" id="period7Btn" onclick="setStatsPeriod(7)">7 ימים</button>
-      <button class="period-btn" id="period30Btn" onclick="setStatsPeriod(30)">30 ימים</button>
-      <button class="period-btn" id="periodAllBtn" onclick="setStatsPeriod(0)">הכל</button>
+      <button class="period-btn active" id="period7Btn" onclick="setStatsPeriod(7, false)">7 ימים</button>
+      <button class="period-btn" id="period14Btn" onclick="setStatsPeriod(14, false)">14 ימים</button>
+      <button class="period-btn" id="period30Btn" onclick="setStatsPeriod(30, false)">30 ימים</button>
+      <button class="period-btn" id="periodAllBtn" onclick="setStatsPeriod(0, false)">הכל</button>
+      <button class="period-btn" id="periodCustomBtn" onclick="toggleCustomPeriod()">מותאם</button>
     </div>
+
+    <div id="customPeriodRow" style="display: none; align-items: center; gap: 8px; margin-bottom: 10px; padding: 10px 12px; background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-md);">
+      <span style="font-size: 0.84rem; color: var(--ds-text-secondary); white-space: nowrap;">מהיום אחורה:</span>
+      <input type="number" id="customPeriodValue" min="1" max="365" value="10" style="width: 68px; padding: 7px 8px; text-align: center;" onkeydown="if(event.key==='Enter') applyCustomPeriod()" />
+      <select id="customPeriodUnit" style="flex: 1; padding: 7px 8px; border-radius: var(--ds-radius-sm); border: 1px solid var(--ds-border); background: var(--ds-surface); color: var(--ds-text-main); font-size: 0.86rem;">
+        <option value="1">ימים</option>
+        <option value="7">שבועות</option>
+      </select>
+      <button type="button" class="btn-save" style="width: auto; padding: 8px 14px; font-size: 0.84rem;" onclick="applyCustomPeriod()">החל</button>
+    </div>
+    <div id="statsPeriodRangeLabel" style="font-size: 0.78rem; color: var(--ds-text-muted); margin: -6px 4px 12px 4px;"></div>
 
     <div class="card">
       <div class="card-header">
@@ -1758,12 +1771,55 @@
   }
 
   // --- חישוב תובנות, ציר זמן וסטטיסטיקות ---
-  function setStatsPeriod(days) {
+  let isCustomPeriodMode = false;
+
+  function getPeriodStartDateStr(days) {
+    const todayStr = getLocalTodayStr();
+    const [y, m, d] = todayStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d - Math.max(0, days - 1));
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatShortDateIL(yyyyMmDd) {
+    if (!yyyyMmDd || !yyyyMmDd.includes('-')) return yyyyMmDd || '';
+    const [y, m, d] = yyyyMmDd.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function updatePeriodButtonsUI() {
+    document.getElementById('period7Btn').classList.toggle('active', !isCustomPeriodMode && statsPeriodDays === 7);
+    document.getElementById('period14Btn').classList.toggle('active', !isCustomPeriodMode && statsPeriodDays === 14);
+    document.getElementById('period30Btn').classList.toggle('active', !isCustomPeriodMode && statsPeriodDays === 30);
+    document.getElementById('periodAllBtn').classList.toggle('active', !isCustomPeriodMode && statsPeriodDays === 0);
+    document.getElementById('periodCustomBtn').classList.toggle('active', isCustomPeriodMode);
+    const customRow = document.getElementById('customPeriodRow');
+    if (customRow) {
+      customRow.style.display = isCustomPeriodMode ? 'flex' : 'none';
+    }
+  }
+
+  function setStatsPeriod(days, custom) {
     statsPeriodDays = days;
-    document.getElementById('period7Btn').classList.toggle('active', days === 7);
-    document.getElementById('period30Btn').classList.toggle('active', days === 30);
-    document.getElementById('periodAllBtn').classList.toggle('active', days === 0);
+    isCustomPeriodMode = Boolean(custom);
+    updatePeriodButtonsUI();
     renderInsights();
+  }
+
+  function toggleCustomPeriod() {
+    isCustomPeriodMode = !isCustomPeriodMode;
+    updatePeriodButtonsUI();
+    if (isCustomPeriodMode) {
+      const input = document.getElementById('customPeriodValue');
+      if (input) input.focus();
+    }
+  }
+
+  function applyCustomPeriod() {
+    const val = Math.max(1, Math.min(365, parseInt(document.getElementById('customPeriodValue').value, 10) || 1));
+    const unit = parseInt(document.getElementById('customPeriodUnit').value, 10) || 1;
+    const totalDays = Math.min(365, val * unit);
+    document.getElementById('customPeriodValue').value = val;
+    setStatsPeriod(totalDays, true);
   }
 
   function renderTimeline(records) {
@@ -1826,18 +1882,27 @@
   function renderInsights() {
     const kpiGrid = document.getElementById('kpiGrid');
     const insightsList = document.getElementById('insightsList');
+    const rangeLabel = document.getElementById('statsPeriodRangeLabel');
 
+    const todayStr = getLocalTodayStr();
     let records = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     if (statsPeriodDays > 0) {
-      records = records.slice(0, statsPeriodDays);
+      const startStr = getPeriodStartDateStr(statsPeriodDays);
+      records = records.filter(r => r.date && r.date >= startStr && r.date <= todayStr);
+      if (rangeLabel) {
+        rangeLabel.innerText = `${formatShortDateIL(startStr)} – ${formatShortDateIL(todayStr)} (${statsPeriodDays} ימים)`;
+      }
+    } else if (rangeLabel) {
+      rangeLabel.innerText = records.length ? `כל ההיסטוריה (${records.length} ימים)` : '';
     }
 
     renderTimeline(records);
 
     if (!records.length) {
-      kpiGrid.innerHTML = '<span style="color: var(--ds-text-muted); grid-column: 1 / -1;">אין נתונים להצגת ממוצעים.</span>';
-      insightsList.innerHTML = '<span style="color: var(--ds-text-muted)">אין מספיק נתונים להצגת תובנות.</span>';
+      kpiGrid.innerHTML = '<span style="color: var(--ds-text-muted); grid-column: 1 / -1;">אין נתונים להצגת ממוצעים בתקופה זו.</span>';
+      insightsList.innerHTML = '<span style="color: var(--ds-text-muted)">אין מספיק נתונים להצגת תובנות בתקופה זו.</span>';
       lastInsightsSummaryText = '';
+      renderAiInsightsPanel();
       return;
     }
 
@@ -1916,7 +1981,7 @@
 
     const insights = [];
     const summaryLines = [];
-    const periodTitle = statsPeriodDays === 7 ? '7 ימים אחרונים' : (statsPeriodDays === 30 ? '30 ימים אחרונים' : 'כל התקופה');
+    const periodTitle = statsPeriodDays > 0 ? `${statsPeriodDays} ימים אחרונים` : 'כל התקופה';
     summaryLines.push(`סיכום סדר היום של דין (${periodTitle} · ${records.length} ימים):`);
     summaryLines.push(`• קימה ממוצעת: ${avgWake}`);
     summaryLines.push(`• שנ״צ ממוצע: ${avgNap}`);
