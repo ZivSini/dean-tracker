@@ -1989,35 +1989,27 @@
     if (avgPreBedWake !== '-') summaryLines.push(`• חלון ערות ממוצע לפני שינה: ${avgPreBedWake}`);
     if (avgTotalSleep !== '-') summaryLines.push(`• סה״כ שינה ממוצעת ביממה: ${avgTotalSleep}`);
 
-    // השוואת שבוע מול שבוע
-    const allSorted = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    if (allSorted.length >= 6) {
-      const latestDtStr = allSorted[0].date;
-      const [ly, lm, ld] = latestDtStr.split('-').map(Number);
-      const latestMs = new Date(ly, lm - 1, ld).getTime();
-      const thisWeek = allSorted.filter(r => {
-        const [ry, rm, rd] = (r.date || '').split('-').map(Number);
-        const diffD = Math.round((latestMs - new Date(ry, rm - 1, rd).getTime()) / 86400000);
-        return diffD >= 0 && diffD <= 6;
-      });
-      const prevWeek = allSorted.filter(r => {
-        const [ry, rm, rd] = (r.date || '').split('-').map(Number);
-        const diffD = Math.round((latestMs - new Date(ry, rm - 1, rd).getTime()) / 86400000);
-        return diffD >= 7 && diffD <= 13;
-      });
+    // השוואת תקופה מול התקופה המקבילה שקדמה לה
+    const compareDays = statsPeriodDays > 0 ? statsPeriodDays : 7;
+    const curStartStr = getPeriodStartDateStr(compareDays);
+    const prevStartStr = getPeriodStartDateStr(compareDays * 2);
+    const prevEndStr = getPeriodStartDateStr(compareDays + 1);
+    const curPeriodRecs = statsPeriodDays > 0
+      ? records
+      : allRecords.filter(r => r.date && r.date >= curStartStr && r.date <= todayStr);
+    const prevPeriodRecs = allRecords.filter(r => r.date && r.date >= prevStartStr && r.date <= prevEndStr);
 
-      if (thisWeek.length >= 3 && prevWeek.length >= 3) {
-        const twBedDurs = thisWeek.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
-        const pwBedDurs = prevWeek.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
-        if (twBedDurs.length >= 2 && pwBedDurs.length >= 2) {
-          const avgTw = Math.round(twBedDurs.reduce((a, b) => a + b, 0) / twBedDurs.length);
-          const avgPw = Math.round(pwBedDurs.reduce((a, b) => a + b, 0) / pwBedDurs.length);
-          const delta = avgTw - avgPw;
-          if (Math.abs(delta) >= 2) {
-            const dirText = delta < 0 ? `מהר יותר ב-${Math.abs(delta)} דק׳` : `לאט יותר ב-${delta} דק׳`;
-            insights.push(`<b>מגמה שבועית:</b> ב-7 הימים האחרונים ההרדמה ארכה בממוצע <b>${avgTw} דק׳</b> — ${dirText} מהשבוע הקודם (${avgPw} דק׳).`);
-          }
-        }
+    const curBedDurs = curPeriodRecs.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
+    const prevBedDurs = prevPeriodRecs.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
+    if (curBedDurs.length >= 2 && prevBedDurs.length >= 2) {
+      const avgCur = Math.round(curBedDurs.reduce((a, b) => a + b, 0) / curBedDurs.length);
+      const avgPrev = Math.round(prevBedDurs.reduce((a, b) => a + b, 0) / prevBedDurs.length);
+      const delta = avgCur - avgPrev;
+      if (Math.abs(delta) >= 2) {
+        const dirText = delta < 0 ? `מהר יותר ב-${Math.abs(delta)} דק׳` : `לאט יותר ב-${delta} דק׳`;
+        const trendTitle = compareDays === 7 ? 'מגמה שבועית' : `מגמה (${compareDays} ימים)`;
+        const prevLabel = compareDays === 7 ? 'מהשבוע הקודם' : `מ-${compareDays} הימים שקדמו להם`;
+        insights.push(`<b>${trendTitle}:</b> ב-${compareDays} הימים האחרונים ההרדמה ארכה בממוצע <b>${avgCur} דק׳</b> — ${dirText} ${prevLabel} (${avgPrev} דק׳).`);
       }
     }
 
