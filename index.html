@@ -2480,6 +2480,14 @@
 
   async function checkScheduledNotifications() {
     if (Notification.permission !== 'granted') return;
+    if ('serviceWorker' in navigator && 'PushManager' in window) {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) return;
+      } catch (e) {}
+    }
+
     const now = new Date();
     const todayStr = getLocalTodayStr();
     const currentTotalMinutes = now.getHours() * 60 + now.getMinutes();
@@ -2506,7 +2514,7 @@
       if (isPartAlreadyFilled(id, todayRecord)) {
         localStorage.setItem(sentKey, 'skipped_already_filled');
       } else {
-        sendNotification(item.title, item.body, sentKey);
+        sendNotification(item.title, item.body, `dean-${id}-${todayStr}`);
         localStorage.setItem(sentKey, 'true');
       }
     });
