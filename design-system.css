@@ -1053,7 +1053,7 @@ textarea { resize: vertical; min-height: 64px; }
 
 .timeline-row {
   display: grid;
-  grid-template-columns: 54px 1fr;
+  grid-template-columns: 44px 1fr 56px;
   align-items: center;
   gap: 8px;
 }
@@ -1064,6 +1064,20 @@ textarea { resize: vertical; min-height: 64px; }
   color: var(--ds-text-secondary);
   text-align: right;
   white-space: nowrap;
+}
+
+.timeline-total {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ds-text-primary);
+  text-align: left;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-total.empty {
+  color: var(--ds-text-muted);
+  font-weight: 500;
 }
 
 .timeline-track {
@@ -1105,7 +1119,8 @@ textarea { resize: vertical; min-height: 64px; }
 .timeline-axis {
   display: flex;
   justify-content: space-between;
-  padding-right: 62px;
+  padding-right: 52px;
+  padding-left: 64px;
   margin-top: 6px;
   font-size: 0.7rem;
   color: var(--ds-text-muted);

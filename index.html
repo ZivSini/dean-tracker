@@ -1857,12 +1857,22 @@
         elements += `<span class="timeline-dot bed" style="left: ${toPct(bedM).toFixed(1)}%;" title="שינה: ${r.bedTime}"></span>`;
       }
 
+      const nightM = calcNightSleepMinutes(r.date, r.wakeUpTime);
+      const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
+      const napM = calcNapMinutes(r.napStart, r.napEnd) || (Number(r.napDurationMinutes) > 0 ? Number(r.napDurationMinutes) : 0);
+      const hasTotal = nightM !== null && (napM > 0 || isSkipped);
+      const totalLabel = hasTotal ? formatCompactHoursMinutes(nightM + napM) : '-';
+      const totalTitle = hasTotal
+        ? `סה״כ שינה: ${totalLabel} (לילה ${formatCompactHoursMinutes(nightM)}${isSkipped ? ', ללא שנ״צ' : `, שנ״צ ${formatCompactHoursMinutes(napM)}`})`
+        : 'חסרים נתוני לילה קודם או שנ״צ לחישוב סה״כ שינה';
+
       const parts = (r.date || '').split('-');
       const shortDate = parts.length === 3 ? `${parts[2]}/${parts[1]}` : r.date;
       return `
         <div class="timeline-row">
           <span class="timeline-date">${escapeHtml(shortDate)}</span>
           <div class="timeline-track">${elements}</div>
+          <span class="timeline-total${hasTotal ? '' : ' empty'}" title="${escapeHtml(totalTitle)}">${escapeHtml(totalLabel)}</span>
         </div>
       `;
     }).join('');
