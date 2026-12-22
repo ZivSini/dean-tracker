@@ -234,21 +234,34 @@ Deno.serve(async (req: Request) => {
       .select("date,wake_up_time,night_wakings,nap_start,nap_end,nap_duration_minutes,afternoon_activity,bed_time,sleep_difficulty,bedtime_duration_minutes,notes,updated_at")
       .order("date", { ascending: false });
 
+    let todayIl = "";
+    let standardStartStr = "";
     if (daysNum > 0) {
-      const todayIl = new Intl.DateTimeFormat("en-CA", {
+      todayIl = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Jerusalem",
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
       }).format(new Date());
       const [ty, tm, td] = todayIl.split("-").map(Number);
-      const startDt = new Date(Date.UTC(ty, tm - 1, td - Math.max(0, daysNum - 1)));
-      const startStr = startDt.toISOString().slice(0, 10);
-      query = query.gte("date", startStr).lte("date", todayIl);
+      standardStartStr = new Date(Date.UTC(ty, tm - 1, td - Math.max(0, daysNum - 1))).toISOString().slice(0, 10);
+      const extendedStartStr = new Date(Date.UTC(ty, tm - 1, td - daysNum)).toISOString().slice(0, 10);
+      query = query.gte("date", extendedStartStr).lte("date", todayIl);
     }
 
-    const { data: records, error: dbErr } = await query;
+    const { data: fetchedRecords, error: dbErr } = await query;
     if (dbErr) throw dbErr;
+
+    let records = fetchedRecords ?? [];
+    if (daysNum > 0 && records.length > 0) {
+      const todayRec = records.find((r) => r.date === todayIl);
+      const hasTodayEvening = Boolean(
+        todayRec && (todayRec.bed_time || Number(todayRec.bedtime_duration_minutes) > 0 || todayRec.sleep_difficulty)
+      );
+      if (hasTodayEvening) {
+        records = records.filter((r) => r.date >= standardStartStr);
+      }
+    }
 
     if (!records || records.length === 0) {
       return new Response(

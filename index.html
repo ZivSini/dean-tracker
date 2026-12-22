@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./design-system.css?v=44" />
+  <link rel="stylesheet" href="./design-system.css?v=45" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     @keyframes dsSpin { to { transform: rotate(360deg); } }
@@ -1916,6 +1916,19 @@
       return;
     }
 
+    const todayRec = allRecords.find(r => r.date === todayStr);
+    const hasTodayEvening = Boolean(
+      todayRec && (todayRec.bedTime || Number(todayRec.bedtimeDurationMinutes) > 0 || todayRec.sleepDifficulty)
+    );
+    let eveningRecords = records;
+    if (statsPeriodDays > 0) {
+      const evStartStr = getPeriodStartDateStr(statsPeriodDays + (hasTodayEvening ? 0 : 1));
+      const evEndStr = hasTodayEvening ? todayStr : getPrevDateStr(todayStr);
+      eveningRecords = [...allRecords]
+        .filter(r => r.date && r.date >= evStartStr && r.date <= evEndStr)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    }
+
     const wakeMins = records.map(r => timeToMinutes(r.wakeUpTime)).filter(v => v !== null);
     const avgWake = wakeMins.length ? minutesToTime(wakeMins.reduce((a, b) => a + b, 0) / wakeMins.length) : '-';
 
@@ -1926,17 +1939,17 @@
     }).filter(v => v !== null);
     const avgNap = napDurs.length ? `${Math.round(napDurs.reduce((a, b) => a + b, 0) / napDurs.length)} דק׳` : '-';
 
-    const bedMins = records.map(r => {
+    const bedMins = eveningRecords.map(r => {
       const m = timeToMinutes(r.bedTime);
       if (m === null) return null;
       return m < 360 ? m + 1440 : m;
     }).filter(v => v !== null);
     const avgBed = bedMins.length ? minutesToTime(bedMins.reduce((a, b) => a + b, 0) / bedMins.length) : '-';
 
-    const bedDurs = records.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
+    const bedDurs = eveningRecords.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
     const avgBedDur = bedDurs.length ? `${Math.round(bedDurs.reduce((a, b) => a + b, 0) / bedDurs.length)} דק׳` : '-';
 
-    const preBedWakeMins = records.map(r => {
+    const preBedWakeMins = eveningRecords.map(r => {
       const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
       if (isSkipped || !r.napEnd || !r.bedTime) return null;
       const napEndM = timeToMinutes(r.napEnd);
@@ -1999,14 +2012,16 @@
     if (avgPreBedWake !== '-') summaryLines.push(`• חלון ערות ממוצע לפני שינה: ${avgPreBedWake}`);
     if (avgTotalSleep !== '-') summaryLines.push(`• סה״כ שינה ממוצעת ביממה: ${avgTotalSleep}`);
 
-    // השוואת תקופה מול התקופה המקבילה שקדמה לה
+    // השוואת תקופה מול התקופה המקבילה שקדמה לה (לפי ערבים מלאים)
     const compareDays = statsPeriodDays > 0 ? statsPeriodDays : 7;
-    const curStartStr = getPeriodStartDateStr(compareDays);
-    const prevStartStr = getPeriodStartDateStr(compareDays * 2);
-    const prevEndStr = getPeriodStartDateStr(compareDays + 1);
+    const evOffset = hasTodayEvening ? 0 : 1;
+    const curStartStr = getPeriodStartDateStr(compareDays + evOffset);
+    const curEndStr = hasTodayEvening ? todayStr : getPrevDateStr(todayStr);
+    const prevStartStr = getPeriodStartDateStr(compareDays * 2 + evOffset);
+    const prevEndStr = getPeriodStartDateStr(compareDays + 1 + evOffset);
     const curPeriodRecs = statsPeriodDays > 0
-      ? records
-      : allRecords.filter(r => r.date && r.date >= curStartStr && r.date <= todayStr);
+      ? eveningRecords
+      : allRecords.filter(r => r.date && r.date >= curStartStr && r.date <= curEndStr);
     const prevPeriodRecs = allRecords.filter(r => r.date && r.date >= prevStartStr && r.date <= prevEndStr);
 
     const curBedDurs = curPeriodRecs.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
@@ -2019,11 +2034,11 @@
         const dirText = delta < 0 ? `מהר יותר ב-${Math.abs(delta)} דק׳` : `לאט יותר ב-${delta} דק׳`;
         const trendTitle = compareDays === 7 ? 'מגמה שבועית' : `מגמה (${compareDays} ימים)`;
         const prevLabel = compareDays === 7 ? 'מהשבוע הקודם' : `מ-${compareDays} הימים שקדמו להם`;
-        insights.push(`<b>${trendTitle}:</b> ב-${compareDays} הימים האחרונים ההרדמה ארכה בממוצע <b>${avgCur} דק׳</b> — ${dirText} ${prevLabel} (${avgPrev} דק׳).`);
+        insights.push(`<b>${trendTitle}:</b> ב-${compareDays} הערבים האחרונים ההרדמה ארכה בממוצע <b>${avgCur} דק׳</b> — ${dirText} ${prevLabel} (${avgPrev} דק׳).`);
       }
     }
 
-    const diffs = records.map(r => r.sleepDifficulty).filter(Boolean);
+    const diffs = eveningRecords.map(r => r.sleepDifficulty).filter(Boolean);
     if (diffs.length > 0) {
       const easyCount = diffs.filter(d => d === SLEEP_DIFFICULTY_ENUM.EASY.key).length;
       const pct = Math.round((easyCount / diffs.length) * 100);
@@ -2039,13 +2054,13 @@
       summaryLines.push(`• לילות רצופים: ${zeroCount}/${wakingsList.length} (${pctZero}%)`);
     }
 
-    const longNapBedDurs = records
+    const longNapBedDurs = eveningRecords
       .filter(r => {
         const m = calcNapMinutes(r.napStart, r.napEnd) || Number(r.napDurationMinutes);
         return m >= 90 && Number(r.bedtimeDurationMinutes) > 0;
       })
       .map(r => Number(r.bedtimeDurationMinutes));
-    const shortNapBedDurs = records
+    const shortNapBedDurs = eveningRecords
       .filter(r => {
         const m = calcNapMinutes(r.napStart, r.napEnd) || Number(r.napDurationMinutes);
         return m > 0 && m < 90 && Number(r.bedtimeDurationMinutes) > 0;
@@ -2060,17 +2075,23 @@
 
     // הצלבת פעילות אחה"צ עם משך הרדמה
     const tagCounts = {};
-    const tagBedDurs = {};
     records.forEach(r => {
       if (!r.afternoonActivity) return;
       const tags = r.afternoonActivity.split(',').map(s => s.trim()).filter(Boolean);
-      const bedDur = Number(r.bedtimeDurationMinutes);
       tags.forEach(t => {
         tagCounts[t] = (tagCounts[t] || 0) + 1;
-        if (bedDur > 0) {
-          if (!tagBedDurs[t]) tagBedDurs[t] = [];
-          tagBedDurs[t].push(bedDur);
-        }
+      });
+    });
+
+    const tagBedDurs = {};
+    eveningRecords.forEach(r => {
+      if (!r.afternoonActivity) return;
+      const bedDur = Number(r.bedtimeDurationMinutes);
+      if (!(bedDur > 0)) return;
+      const tags = r.afternoonActivity.split(',').map(s => s.trim()).filter(Boolean);
+      tags.forEach(t => {
+        if (!tagBedDurs[t]) tagBedDurs[t] = [];
+        tagBedDurs[t].push(bedDur);
       });
     });
 
