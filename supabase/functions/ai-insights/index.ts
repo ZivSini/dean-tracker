@@ -167,17 +167,18 @@ Deno.serve(async (req: Request) => {
           ? 0
           : (body?.napDurationMinutes ? Number(body.napDurationMinutes) : null);
       const afternoonActivity = body?.afternoonActivity || null;
+      const exceptionTag = body?.exceptionTag || null;
       const forceRefresh = Boolean(body?.forceRefresh);
 
       const { data: history, error: histErr } = await supabase
         .from("daily_records")
-        .select("date,wake_up_time,night_wakings,nap_start,nap_end,nap_duration_minutes,afternoon_activity,bed_time,sleep_difficulty,bedtime_duration_minutes,updated_at")
+        .select("date,wake_up_time,night_wakings,nap_start,nap_end,nap_duration_minutes,afternoon_activity,bed_time,sleep_difficulty,bedtime_duration_minutes,exception_tag,updated_at")
         .order("date", { ascending: false })
         .limit(21);
 
       if (histErr) throw histErr;
 
-      const inputsKey = `${targetDate}|${wakeUpTime ?? ""}|${napStart ?? ""}|${napEnd ?? ""}|${napDurationMinutes ?? ""}|${afternoonActivity ?? ""}`;
+      const inputsKey = `${targetDate}|${wakeUpTime ?? ""}|${napStart ?? ""}|${napEnd ?? ""}|${napDurationMinutes ?? ""}|${afternoonActivity ?? ""}${exceptionTag ? `|${exceptionTag}` : ""}`;
       const recordsHash = inputsKey;
       const cacheKey = `bedtime_${targetDate || "today"}`;
 
@@ -201,7 +202,8 @@ Deno.serve(async (req: Request) => {
       const prompt = [
         "אתה יועץ שינה לפעוטות. תן המלצה מדויקת לשעת ההשכבה של דין הערב על סמך הנתונים של היום וההיסטוריה שלו מ-21 הימים האחרונים.",
         "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' היום (במקרה כזה חלון הערות נמדד מהבוקר וכדאי להקדים השכבה).",
-        "נתוני היום: " + JSON.stringify({ date: targetDate, wakeUpTime, napStart, napEnd, napDurationMinutes, afternoonActivity }),
+        "שים לב: exception_tag מציין יום חריג (SICK=מחלה, TEETHING=שיניים, TRAVEL=נסיעה, OTHER=חריג אחר) — אל תיתן לימים חריגים בעבר להטות את ההמלצה לשגרה רגילה, ואם היום עצמו חריג קח זאת בחשבון בעדינות.",
+        "נתוני היום: " + JSON.stringify({ date: targetDate, wakeUpTime, napStart, napEnd, napDurationMinutes, afternoonActivity, exceptionTag }),
         "היסטוריית שינה אחרונה: " + JSON.stringify(history ?? []),
         "החזר JSON תקין בלבד במבנה: { \"recommendedWindow\": \"HH:MM–HH:MM\", \"idealTime\": \"HH:MM\", \"reason\": \"הסבר קצר של משפט אחד עד שניים בעברית\", \"confidence\": \"high\" | \"medium\" | \"low\" }."
       ].join("\n\n");
@@ -231,7 +233,7 @@ Deno.serve(async (req: Request) => {
 
     let query = supabase
       .from("daily_records")
-      .select("date,wake_up_time,night_wakings,nap_start,nap_end,nap_duration_minutes,afternoon_activity,bed_time,sleep_difficulty,bedtime_duration_minutes,notes,updated_at")
+      .select("date,wake_up_time,night_wakings,nap_start,nap_end,nap_duration_minutes,afternoon_activity,bed_time,sleep_difficulty,bedtime_duration_minutes,notes,exception_tag,updated_at")
       .order("date", { ascending: false });
 
     let todayIl = "";
@@ -304,7 +306,7 @@ Deno.serve(async (req: Request) => {
 
     const prompt = [
       "אתה יועץ שינה ופעילות לפעוטות. נתח את יומן השינה והפעילות הבא של דין (JSON) ותן תובנות קצרות, חמות ומעשיות בעברית להורים (זיו וספיר).",
-      "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' באותו יום; night_wakings: NONE=0, ONCE=1, TWICE=2, MULTIPLE=3+; sleep_difficulty: EASY/MEDIUM/HARD.",
+      "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' באותו יום; night_wakings: NONE=0, ONCE=1, TWICE=2, MULTIPLE=3+; sleep_difficulty: EASY/MEDIUM/HARD; exception_tag (SICK=מחלה, TEETHING=שיניים, TRAVEL=נסיעה, OTHER=חריג) מציין ימים חריגים שחשוב להבחין בינם לבין השגרה הרגילה.",
       "החזר JSON תקין בלבד במבנה: { \"summary\": string, \"highlights\": string[], \"recommendation\": string } (עד 3-4 נקודות ב-highlights, משפט אחד קצר לכל נקודה).",
       JSON.stringify(records)
     ].join("\n\n");

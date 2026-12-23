@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./design-system.css?v=47" />
+  <link rel="stylesheet" href="./design-system.css?v=48" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     @keyframes dsSpin { to { transform: rotate(360deg); } }
@@ -69,7 +69,7 @@
     <div class="ds-skeleton-bar" style="width: 56%; margin: 0 auto;"></div>
   </div>
 
-  <!-- מסך התחברות (Magic Link) -->
+  <!-- מסך התחברות (קוד OTP / Magic Link) -->
   <div id="authView" class="card" style="display: none;">
     <div class="card-header">
       <div class="card-title-group">
@@ -78,13 +78,26 @@
       </div>
     </div>
     <p id="authCardDesc" style="font-size: 0.88rem; color: var(--ds-text-secondary); margin-top: 0;">
-      הזן את כתובת האימייל המורשית שלך לקבלת קישור כניסה חד-פעמי (Magic Link).
+      הזן את כתובת האימייל המורשית שלך לקבלת קוד חד-פעמי (6 ספרות) או קישור התחברות למייל.
     </p>
     <div class="field" id="authEmailField">
       <label for="authEmailInput">כתובת אימייל</label>
       <input type="email" id="authEmailInput" placeholder="name@gmail.com" dir="ltr" onkeydown="if(event.key==='Enter') sendMagicLink()" />
     </div>
-    <button type="button" id="authSendBtn" class="btn-save" onclick="sendMagicLink()">שלח לי קישור התחברות</button>
+    <button type="button" id="authSendBtn" class="btn-save" onclick="sendMagicLink()">שלח קוד / קישור התחברות</button>
+
+    <div id="authOtpSection" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ds-border);">
+      <div class="field">
+        <label for="authOtpInput">קוד אימות (6 ספרות מהמייל)</label>
+        <input type="text" id="authOtpInput" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" dir="ltr" onkeydown="if(event.key==='Enter') verifyEmailOtp()" />
+      </div>
+      <button type="button" id="authVerifyOtpBtn" class="btn-save" onclick="verifyEmailOtp()">אמת קוד והיכנס</button>
+    </div>
+
+    <div id="authHaveCodeWrap" style="margin-top: 10px; text-align: center;">
+      <button type="button" class="icon-btn" id="authToggleOtpBtn" style="font-size: 0.8rem; padding: 5px 12px;" onclick="toggleOtpSection(true)">כבר קיבלת קוד במייל? הזן קוד</button>
+    </div>
+
     <button type="button" id="authSignOutBtn" class="icon-btn" style="display: none; width: 100%; justify-content: center; margin-top: 10px; padding: 11px;" onclick="signOutUser()">התנתק ונסה אימייל אחר</button>
     <div id="authStatusMsg" class="status-msg" style="margin-top: 10px;"></div>
   </div>
@@ -114,6 +127,14 @@
       </button>
     </div>
 
+    <div id="draftBanner" class="draft-banner" style="display: none;">
+      <span>נמצאה טיוטה מקומית שלא נשמרה</span>
+      <div class="draft-banner-actions">
+        <button type="button" class="icon-btn" style="padding: 4px 10px; font-size: 0.78rem;" onclick="restoreLocalDraft()">שחזר</button>
+        <button type="button" class="icon-btn" style="padding: 4px 10px; font-size: 0.78rem;" onclick="dismissLocalDraft()">התעלם</button>
+      </div>
+    </div>
+
     <!-- בוקר -->
     <div class="card stage-morning" id="morningCard" onclick="onCollapsedCardClick(event, 'morning')">
       <div class="card-header">
@@ -123,7 +144,9 @@
         </div>
         <div class="card-header-meta">
           <span class="card-meta-by" id="morningUpdatedByBadge"></span>
-          <button type="button" class="stage-toggle-btn" id="morningToggleBtn" onclick="event.stopPropagation(); toggleStageCard('morning')">כווץ</button>
+          <button type="button" class="stage-toggle-btn" id="morningToggleBtn" aria-label="כווץ או פתח בוקר" onclick="event.stopPropagation(); toggleStageCard('morning')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
         </div>
       </div>
 
@@ -159,7 +182,9 @@
         </div>
         <div class="card-header-meta">
           <span class="card-meta-by" id="afternoonUpdatedByBadge"></span>
-          <button type="button" class="stage-toggle-btn" id="afternoonToggleBtn" onclick="event.stopPropagation(); toggleStageCard('afternoon')">כווץ</button>
+          <button type="button" class="stage-toggle-btn" id="afternoonToggleBtn" aria-label="כווץ או פתח צהריים" onclick="event.stopPropagation(); toggleStageCard('afternoon')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
         </div>
       </div>
 
@@ -198,12 +223,12 @@
 
         <div class="field" style="margin-top: 14px;">
           <label for="afternoonActivity">פעילות אחר הצהריים</label>
-          <textarea id="afternoonActivity" oninput="syncTagSelectionFromText(); onDailyInputChange();" placeholder="בחר תגית או כתוב חופשי..."></textarea>
-          <div class="tags-wrap" id="tagsContainer"></div>
-          <div class="add-tag-box" id="addTagBox">
-            <input type="text" id="newTagInput" placeholder="שם התגית החדשה (למשל: ים)" />
+          <div class="tags-wrap above-textarea" id="tagsContainer"></div>
+          <div class="add-tag-box" id="addTagBox" style="margin-bottom: 9px;">
+            <input type="text" id="newTagInput" placeholder="שם התגית החדשה (למשל: ים)" onkeydown="if(event.key==='Enter') submitNewTag()" />
             <button type="button" onclick="submitNewTag()">הוסף</button>
           </div>
+          <textarea id="afternoonActivity" oninput="syncTagSelectionFromText(); onDailyInputChange();" placeholder="או כתוב פעילות חופשית..."></textarea>
         </div>
       </div>
     </div>
@@ -217,7 +242,9 @@
         </div>
         <div class="card-header-meta">
           <span class="card-meta-by" id="eveningUpdatedByBadge"></span>
-          <button type="button" class="stage-toggle-btn" id="eveningToggleBtn" onclick="event.stopPropagation(); toggleStageCard('evening')">כווץ</button>
+          <button type="button" class="stage-toggle-btn" id="eveningToggleBtn" aria-label="כווץ או פתח ערב" onclick="event.stopPropagation(); toggleStageCard('evening')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
         </div>
       </div>
 
@@ -260,11 +287,18 @@
         </div>
 
         <div class="field">
+          <label>יום חריג? (אופציונלי — לא יטה המלצת שגרה)</label>
+          <div class="exception-pills" id="exceptionGroup"></div>
+        </div>
+
+        <div class="field">
           <label for="notes">הערות נוספות</label>
           <input type="text" id="notes" oninput="onDailyInputChange()" placeholder="מצב רוח, שיניים, חריגים..." />
         </div>
       </div>
     </div>
+
+    <button type="button" id="deleteRecordBtn" class="btn-danger-ghost" style="display: none;" onclick="deleteCurrentRecord()">מחק רשומה ליום זה</button>
   </div>
 
   <!-- טאב 2: ימים אחרונים -->
@@ -310,7 +344,14 @@
       </select>
       <button type="button" class="btn-save" onclick="applyCustomPeriod()">החל</button>
     </div>
-    <div id="statsPeriodRangeLabel" style="font-size: 0.78rem; color: var(--ds-text-muted); margin: -6px 4px 12px 4px;"></div>
+    <div id="statsPeriodRangeLabel" style="font-size: 0.78rem; color: var(--ds-text-muted); margin: -6px 4px 12px 4px; line-height: 1.45;"></div>
+
+    <div id="insightsExcludeBar" class="insights-exclude-bar" style="display: none;">
+      <label style="display: inline-flex; align-items: center; gap: 7px; margin: 0; color: inherit; cursor: pointer; font-size: 0.8rem;">
+        <input type="checkbox" id="excludeExceptionsCheck" onchange="toggleExcludeExceptions()" style="width: 16px; height: 16px; accent-color: var(--ds-morning-accent);" />
+        <span id="excludeExceptionsLabel">החרג ימים חריגים מהממוצעים</span>
+      </label>
+    </div>
 
     <div class="card">
       <div class="card-header">
@@ -321,11 +362,12 @@
 
     <div class="card" id="timelineCard">
       <div class="card-header">
-        <h2 class="card-title">ציר זמן יומי (עד 14 ימים)</h2>
+        <h2 class="card-title" id="timelineCardTitle">ציר זמן יומי</h2>
       </div>
       <div class="timeline-legend">
         <span class="timeline-legend-item"><span class="legend-dot" style="background: var(--ds-morning-accent);"></span>קימה</span>
         <span class="timeline-legend-item"><span class="legend-dot" style="background: var(--ds-afternoon-accent);"></span>חלון שנ״צ</span>
+        <span class="timeline-legend-item"><span class="legend-dot" style="background: transparent; border: 1.5px dashed var(--ds-text-muted);"></span>ללא שנ״צ</span>
         <span class="timeline-legend-item"><span class="legend-dot" style="background: var(--ds-evening-accent);"></span>שינה</span>
       </div>
       <div id="timelineChart"></div>
@@ -338,7 +380,7 @@
       <div id="insightsList"></div>
     </div>
 
-    <div class="card" id="aiInsightsCard">
+    <div class="card ai-insights-card" id="aiInsightsCard">
       <div class="card-header">
         <div class="card-title-group">
           <span class="stage-dot" style="background: var(--ds-accent);"></span>
@@ -368,6 +410,26 @@
     <div id="statusMsg" class="status-msg"></div>
   </div>
 </div>
+
+<!-- דיאלוג אישור/העתקה פנימי -->
+<div id="appDialogModal" class="modal">
+  <div class="modal-content" style="max-width: 380px;">
+    <div class="modal-header">
+      <h3 id="appDialogTitle">אישור</h3>
+    </div>
+    <div class="modal-body">
+      <p id="appDialogMessage" style="margin: 0 0 10px 0; font-size: 0.92rem; color: var(--ds-text-main); line-height: 1.5;"></p>
+      <textarea id="appDialogCopyBox" readonly style="display: none; font-size: 0.82rem; min-height: 90px; direction: rtl;"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="appDialogConfirmBtn" class="btn-save" style="padding: 10px;">אישור</button>
+      <button type="button" id="appDialogCancelBtn" class="icon-btn" style="padding: 10px 16px;">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<!-- הודעת Toast -->
+<div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
 
 <!-- חלון הגדרות -->
 <div id="settingsModal" class="modal">
@@ -459,6 +521,13 @@
     HARD:   { key: 'HARD',   pillLabel: 'קשה',    shortLabel: 'קשה',    legacyValues: ['קשה', 'HARD'] }
   });
 
+  const EXCEPTION_TAG_ENUM = Object.freeze({
+    SICK:     { key: 'SICK',     label: 'מחלה' },
+    TEETHING: { key: 'TEETHING', label: 'שיניים' },
+    TRAVEL:   { key: 'TRAVEL',   label: 'נסיעה' },
+    OTHER:    { key: 'OTHER',    label: 'אחר' }
+  });
+
   function normalizeNightWakingsEnum(raw) {
     if (raw === undefined || raw === null || raw === '') return '';
     const str = String(raw).trim();
@@ -473,6 +542,12 @@
     return found ? found.key : '';
   }
 
+  function normalizeExceptionTag(raw) {
+    if (!raw) return '';
+    const str = String(raw).trim().toUpperCase();
+    return EXCEPTION_TAG_ENUM[str] ? str : '';
+  }
+
   function formatNightWakingsShort(enumKey) {
     const item = NIGHT_WAKINGS_ENUM[enumKey];
     return item ? item.shortLabel : '';
@@ -481,6 +556,11 @@
   function formatDifficultyShort(enumKey) {
     const item = SLEEP_DIFFICULTY_ENUM[enumKey];
     return item ? item.shortLabel : '';
+  }
+
+  function formatExceptionShort(enumKey) {
+    const item = EXCEPTION_TAG_ENUM[enumKey];
+    return item ? item.label : '';
   }
 
   function renderEnumPills() {
@@ -494,10 +574,18 @@
     document.getElementById('difficultyGroup').innerHTML = Object.values(SLEEP_DIFFICULTY_ENUM)
       .map(item => `<div class="pill" data-val="${item.key}" onclick="selectDifficulty('${item.key}')">${item.pillLabel}</div>`)
       .join('');
+
+    const excGroup = document.getElementById('exceptionGroup');
+    if (excGroup) {
+      excGroup.innerHTML = Object.values(EXCEPTION_TAG_ENUM)
+        .map(item => `<div class="exception-pill" data-val="${item.key}" onclick="selectExceptionTag('${item.key}')">${item.label}</div>`)
+        .join('');
+    }
   }
 
   let selectedDifficulty = '';
   let selectedNightWakings = '';
+  let selectedExceptionTag = '';
   let skippedNap = false;
   let allRecords = [];
   let statsPeriodDays = 7;
@@ -509,6 +597,11 @@
   let historyDiffFilter = '';
   let historyTagFilter = '';
   let lastInsightsSummaryText = '';
+  let excludeExceptionsInInsights = false;
+  let selectedTimelineDate = '';
+  let isTagManageMode = false;
+  let realtimeChannel = null;
+  let toastTimer = null;
 
   const DEFAULT_TAGS = ['גינה', 'חברים', 'בבית', 'סבא וסבתא', 'חוג'];
   let availableTags = JSON.parse(localStorage.getItem('dean_custom_tags') || 'null') || [...DEFAULT_TAGS];
@@ -520,6 +613,70 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function showToast(msg, variant, durationMs) {
+    const el = document.getElementById('appToast');
+    if (!el) return;
+    if (toastTimer) clearTimeout(toastTimer);
+    el.className = `app-toast${variant ? ' ' + variant : ''}`;
+    el.innerText = msg;
+    requestAnimationFrame(() => el.classList.add('show'));
+    toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+    }, durationMs || 2800);
+  }
+
+  function showAppConfirm({ title = 'אישור', message = '', confirmLabel = 'אישור', cancelLabel = 'ביטול', danger = false } = {}) {
+    return new Promise((resolve) => {
+      const modal = document.getElementById('appDialogModal');
+      const titleEl = document.getElementById('appDialogTitle');
+      const msgEl = document.getElementById('appDialogMessage');
+      const copyBox = document.getElementById('appDialogCopyBox');
+      const confirmBtn = document.getElementById('appDialogConfirmBtn');
+      const cancelBtn = document.getElementById('appDialogCancelBtn');
+      if (!modal) return resolve(true);
+
+      titleEl.innerText = title;
+      msgEl.innerText = message;
+      copyBox.style.display = 'none';
+      copyBox.value = '';
+      confirmBtn.innerText = confirmLabel;
+      confirmBtn.style.background = danger ? 'var(--ds-danger)' : 'var(--ds-accent)';
+      cancelBtn.style.display = cancelLabel ? 'inline-flex' : 'none';
+      cancelBtn.innerText = cancelLabel || 'סגור';
+
+      const cleanup = (result) => {
+        modal.classList.remove('open');
+        confirmBtn.onclick = null;
+        cancelBtn.onclick = null;
+        resolve(result);
+      };
+      confirmBtn.onclick = () => cleanup(true);
+      cancelBtn.onclick = () => cleanup(false);
+      modal.classList.add('open');
+    });
+  }
+
+  function showAppCopyDialog(title, text) {
+    const modal = document.getElementById('appDialogModal');
+    const titleEl = document.getElementById('appDialogTitle');
+    const msgEl = document.getElementById('appDialogMessage');
+    const copyBox = document.getElementById('appDialogCopyBox');
+    const confirmBtn = document.getElementById('appDialogConfirmBtn');
+    const cancelBtn = document.getElementById('appDialogCancelBtn');
+    if (!modal) return;
+
+    titleEl.innerText = title || 'העתקה ידנית';
+    msgEl.innerText = 'סמן והעתק את הטקסט הבא:';
+    copyBox.style.display = 'block';
+    copyBox.value = text || '';
+    confirmBtn.innerText = 'סגור';
+    confirmBtn.style.background = 'var(--ds-accent)';
+    cancelBtn.style.display = 'none';
+    confirmBtn.onclick = () => modal.classList.remove('open');
+    modal.classList.add('open');
+    setTimeout(() => { copyBox.focus(); copyBox.select(); }, 50);
   }
 
   const DEFAULT_NOTIF_PREFS = {
@@ -551,7 +708,7 @@
     const url = document.getElementById('supabaseUrlInput').value.trim().replace(/\/+$/, '');
     const key = document.getElementById('supabaseKeyInput').value.trim();
     if (!url || !key) {
-      alert('נא למלא קודם את כתובת הפרויקט ואת מפתח הגישה.');
+      showToast('נא למלא קודם את כתובת הפרויקט ואת מפתח הגישה.', 'warn');
       return;
     }
     const payload = btoa(encodeURIComponent(JSON.stringify({ url, key })));
@@ -560,12 +717,12 @@
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareLink).then(() => {
-        alert('הקישור הועתק! שלח אותו בוואטסאפ — פתיחה שלו תגדיר אוטומטית את החיבור ל-Supabase במכשיר השני.');
+        showToast('הקישור הועתק! פתיחה שלו תגדיר את החיבור אוטומטית.', 'success');
       }).catch(() => {
-        prompt('העתק את הקישור ושלח:', shareLink);
+        showAppCopyDialog('העתקת קישור הגדרה מהירה', shareLink);
       });
     } else {
-      prompt('העתק את הקישור ושלח:', shareLink);
+      showAppCopyDialog('העתקת קישור הגדרה מהירה', shareLink);
     }
   }
 
@@ -876,7 +1033,7 @@
     const btn = document.getElementById(`${stage}ToggleBtn`);
     if (!card || !btn) return;
     card.classList.toggle('collapsed', Boolean(collapsed));
-    btn.innerText = collapsed ? 'עריכה' : 'כווץ';
+    btn.setAttribute('aria-label', collapsed ? 'פתח שלב' : 'כווץ שלב');
   }
 
   function toggleStageCard(stage) {
@@ -939,7 +1096,8 @@
       bedTime: document.getElementById('bedTime').value,
       sleepDifficulty: selectedDifficulty,
       bedtimeDurationMinutes: document.getElementById('bedtimeDurationMinutes').value,
-      notes: document.getElementById('notes').value
+      notes: document.getElementById('notes').value,
+      exceptionTag: selectedExceptionTag
     });
   }
 
@@ -960,15 +1118,27 @@
   function onDailyInputChange() {
     updateStageCardSummaries();
     if (!initialFormSnapshot) return;
-    setDirtyState(getFormSnapshot() !== initialFormSnapshot);
+    const dirty = getFormSnapshot() !== initialFormSnapshot;
+    setDirtyState(dirty);
+    if (dirty && typeof saveLocalDraft === 'function') {
+      saveLocalDraft();
+    } else if (!dirty && typeof clearLocalDraft === 'function') {
+      clearLocalDraft(document.getElementById('dateInput')?.value);
+    }
     if (typeof scheduleAutoBedtimePrediction === 'function') {
       scheduleAutoBedtimePrediction();
     }
   }
 
-  function confirmDiscardIfDirty() {
+  async function confirmDiscardIfDirty() {
     if (!isFormDirty) return true;
-    return confirm('יש שינויים שלא נשמרו בתאריך הנוכחי. לעבור בלי לשמור?');
+    return showAppConfirm({
+      title: 'שינויים שלא נשמרו',
+      message: 'יש שינויים שלא נשמרו בתאריך הנוכחי. לעבור בלי לשמור?',
+      confirmLabel: 'עבור בלי לשמור',
+      cancelLabel: 'חזור',
+      danger: true
+    });
   }
 
   window.addEventListener('beforeunload', (e) => {
@@ -1041,17 +1211,17 @@
     }
   }
 
-  function goToToday() {
+  async function goToToday() {
     if (document.getElementById('dateInput').value === getLocalTodayStr()) return;
-    if (!confirmDiscardIfDirty()) return;
+    if (!(await confirmDiscardIfDirty())) return;
     document.getElementById('dateInput').value = getLocalTodayStr();
     currentLoadedDate = document.getElementById('dateInput').value;
     updateDateHumanLabel();
     loadDateData();
   }
 
-  function shiftDate(deltaDays) {
-    if (!confirmDiscardIfDirty()) return;
+  async function shiftDate(deltaDays) {
+    if (!(await confirmDiscardIfDirty())) return;
     const input = document.getElementById('dateInput');
     const [y, m, d] = input.value.split('-').map(Number);
     const dt = new Date(y, m - 1, d + deltaDays);
@@ -1064,9 +1234,9 @@
     loadDateData();
   }
 
-  function onDateChange() {
+  async function onDateChange() {
     const input = document.getElementById('dateInput');
-    if (currentLoadedDate && input.value !== currentLoadedDate && !confirmDiscardIfDirty()) {
+    if (currentLoadedDate && input.value !== currentLoadedDate && !(await confirmDiscardIfDirty())) {
       input.value = currentLoadedDate;
       return;
     }
@@ -1076,6 +1246,49 @@
   }
 
   // --- תגיות פעילות אחה"צ ---
+  function toggleManageTags() {
+    isTagManageMode = !isTagManageMode;
+    renderTags();
+  }
+
+  async function deleteTag(tag) {
+    const confirmed = await showAppConfirm({
+      title: 'מחיקת תגית',
+      message: `למחוק את התגית "${tag}" מהרשימה? רשומות קודמות יישמרו כפי שהן.`,
+      confirmLabel: 'מחק תגית',
+      cancelLabel: 'ביטול',
+      danger: true
+    });
+    if (!confirmed) return;
+
+    availableTags = availableTags.filter(t => t !== tag);
+    localStorage.setItem('dean_custom_tags', JSON.stringify(availableTags));
+    try {
+      const deletedDefaults = JSON.parse(localStorage.getItem('dean_deleted_default_tags') || '[]');
+      if (!deletedDefaults.includes(tag)) {
+        deletedDefaults.push(tag);
+        localStorage.setItem('dean_deleted_default_tags', JSON.stringify(deletedDefaults));
+      }
+    } catch (e) {}
+
+    const textarea = document.getElementById('afternoonActivity');
+    if (textarea) {
+      const parts = textarea.value.split(',').map(s => s.trim()).filter(p => p && p !== tag);
+      textarea.value = parts.join(', ');
+    }
+
+    renderTags();
+    onDailyInputChange();
+
+    const client = initSupabaseClient();
+    if (client && currentSession) {
+      try {
+        await client.from('activity_tags').delete().eq('name', tag);
+      } catch (e) {}
+    }
+    showToast(`התגית "${tag}" נמחקה`, 'info');
+  }
+
   function renderTags() {
     const container = document.getElementById('tagsContainer');
     const textVal = document.getElementById('afternoonActivity').value;
@@ -1083,10 +1296,14 @@
 
     const chipsHtml = availableTags.map(tag => {
       const isSelected = currentTokens.includes(tag);
+      if (isTagManageMode) {
+        return `<span class="tag-chip ${isSelected ? 'selected' : ''}" data-tag="${escapeHtml(tag)}"><span>${escapeHtml(tag)}</span><button type="button" class="tag-del-x" title="מחק תגית" onclick="event.stopPropagation(); deleteTag(this.parentElement.dataset.tag)">×</button></span>`;
+      }
       return `<span class="tag-chip ${isSelected ? 'selected' : ''}" data-tag="${escapeHtml(tag)}" onclick="toggleTag(this.dataset.tag)">${escapeHtml(tag)}</span>`;
     }).join('');
 
-    container.innerHTML = `${chipsHtml}<span class="tag-chip add-tag-btn" onclick="toggleAddTagBox()">+ תגית</span>`;
+    const manageLabel = isTagManageMode ? 'סיום' : 'ניהול';
+    container.innerHTML = `${chipsHtml}<span class="tag-chip add-tag-btn" onclick="toggleAddTagBox()">+ תגית</span><span class="tag-chip manage-btn ${isTagManageMode ? 'active' : ''}" onclick="toggleManageTags()">${manageLabel}</span>`;
     populateHistoryTagFilter();
   }
 
@@ -1124,6 +1341,11 @@
       availableTags.push(newTag);
       localStorage.setItem('dean_custom_tags', JSON.stringify(availableTags));
     }
+    try {
+      const deletedDefaults = JSON.parse(localStorage.getItem('dean_deleted_default_tags') || '[]')
+        .filter(t => t !== newTag);
+      localStorage.setItem('dean_deleted_default_tags', JSON.stringify(deletedDefaults));
+    } catch (e) {}
 
     const textarea = document.getElementById('afternoonActivity');
     let parts = textarea.value.split(',').map(s => s.trim()).filter(Boolean);
@@ -1280,20 +1502,75 @@
     const sendBtn = document.getElementById('authSendBtn');
     const signOutBtn = document.getElementById('authSignOutBtn');
     const statusEl = document.getElementById('authStatusMsg');
+    const otpSection = document.getElementById('authOtpSection');
+    const haveCodeWrap = document.getElementById('authHaveCodeWrap');
 
     if (unauthorizedEmail) {
       titleEl.innerText = 'גישה לא מורשית';
       descEl.innerText = `האימייל ${unauthorizedEmail} אינו נמצא ברשימת ההורים המורשים ביומן של דין.`;
       emailField.style.display = 'none';
       sendBtn.style.display = 'none';
+      if (otpSection) otpSection.style.display = 'none';
+      if (haveCodeWrap) haveCodeWrap.style.display = 'none';
       signOutBtn.style.display = 'inline-flex';
       statusEl.innerText = '';
     } else {
       titleEl.innerText = 'התחברות ליומן של דין';
-      descEl.innerText = 'הזן את כתובת האימייל המורשית שלך לקבלת קישור כניסה חד-פעמי (Magic Link).';
+      descEl.innerText = 'הזן את כתובת האימייל המורשית שלך לקבלת קוד חד-פעמי (6 ספרות) או קישור התחברות למייל.';
       emailField.style.display = 'block';
       sendBtn.style.display = 'block';
+      if (haveCodeWrap) haveCodeWrap.style.display = 'block';
       signOutBtn.style.display = 'none';
+    }
+  }
+
+  let realtimeDebounceTimer = null;
+
+  function teardownRealtimeSync() {
+    if (realtimeDebounceTimer) {
+      clearTimeout(realtimeDebounceTimer);
+      realtimeDebounceTimer = null;
+    }
+    if (realtimeChannel && supabaseClient) {
+      try {
+        supabaseClient.removeChannel(realtimeChannel);
+      } catch (e) {}
+    }
+    realtimeChannel = null;
+  }
+
+  function setupRealtimeSync() {
+    const client = initSupabaseClient();
+    if (!client || !currentSession || realtimeChannel) return;
+    realtimeChannel = client
+      .channel('dean-tracker-live-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_records' }, () => {
+        if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
+        realtimeDebounceTimer = setTimeout(() => {
+          fetchRecords();
+        }, 350);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'activity_tags' }, () => {
+        if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
+        realtimeDebounceTimer = setTimeout(() => {
+          fetchRecords();
+        }, 350);
+      })
+      .subscribe();
+  }
+
+  function toggleOtpSection(show) {
+    const otpSection = document.getElementById('authOtpSection');
+    const toggleBtn = document.getElementById('authToggleOtpBtn');
+    const otpInput = document.getElementById('authOtpInput');
+    if (!otpSection) return;
+    const shouldShow = typeof show === 'boolean' ? show : otpSection.style.display === 'none';
+    otpSection.style.display = shouldShow ? 'block' : 'none';
+    if (toggleBtn) {
+      toggleBtn.style.display = shouldShow ? 'none' : 'inline-flex';
+    }
+    if (shouldShow && otpInput) {
+      setTimeout(() => otpInput.focus(), 40);
     }
   }
 
@@ -1315,7 +1592,7 @@
     }
 
     btn.disabled = true;
-    btn.innerText = 'שולח קישור...';
+    btn.innerText = 'שולח...';
     statusEl.innerText = '';
 
     try {
@@ -1327,18 +1604,65 @@
       if (error) throw error;
 
       localStorage.setItem('dean_last_auth_email', email);
+      toggleOtpSection(true);
       statusEl.style.color = 'var(--ds-success)';
-      statusEl.innerText = 'נשלח קישור התחברות למייל! פתח אותו באותו דפדפן כדי להיכנס.';
+      statusEl.innerText = 'נשלח מייל! אפשר ללחוץ על הקישור או להזין קוד בן 6 ספרות.';
     } catch (err) {
       statusEl.style.color = 'var(--ds-danger)';
-      statusEl.innerText = 'שגיאה בשליחת הקישור. ודא שהאימייל תקין ושהגדרות ה-Auth תקינות.';
+      statusEl.innerText = 'שגיאה בשליחת המייל. ודא שהאימייל תקין ושהגדרות ה-Auth תקינות.';
     } finally {
       btn.disabled = false;
-      btn.innerText = 'שלח לי קישור התחברות';
+      btn.innerText = 'שלח קוד / קישור התחברות';
+    }
+  }
+
+  async function verifyEmailOtp() {
+    const client = initSupabaseClient();
+    if (!client) {
+      openSettings();
+      return;
+    }
+    const email = document.getElementById('authEmailInput').value.trim().toLowerCase();
+    const token = (document.getElementById('authOtpInput')?.value || '').trim().replace(/\s+/g, '');
+    const btn = document.getElementById('authVerifyOtpBtn');
+    const statusEl = document.getElementById('authStatusMsg');
+
+    if (!email || !email.includes('@')) {
+      statusEl.style.color = 'var(--ds-danger)';
+      statusEl.innerText = 'נא להזין תחילה כתובת אימייל תקינה.';
+      return;
+    }
+    if (!/^\d{6}$/.test(token)) {
+      statusEl.style.color = 'var(--ds-danger)';
+      statusEl.innerText = 'נא להזין קוד אימות בן 6 ספרות.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'מאמת קוד...';
+    statusEl.innerText = '';
+
+    try {
+      const { error } = await client.auth.verifyOtp({
+        email,
+        token,
+        type: 'email'
+      });
+      if (error) throw error;
+      localStorage.setItem('dean_last_auth_email', email);
+      statusEl.style.color = 'var(--ds-success)';
+      statusEl.innerText = 'הקוד אומת! מתחבר...';
+    } catch (err) {
+      statusEl.style.color = 'var(--ds-danger)';
+      statusEl.innerText = 'קוד שגוי או שפג תוקפו. נסה שוב או שלח קוד חדש.';
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'אמת קוד והיכנס';
     }
   }
 
   async function signOutUser() {
+    teardownRealtimeSync();
     const client = initSupabaseClient();
     if (client) {
       await client.auth.signOut();
@@ -1354,6 +1678,7 @@
   async function handleAuthSession(session) {
     currentSession = session || null;
     if (!session || !session.user) {
+      teardownRealtimeSync();
       hasCompletedInitialLoad = false;
       setAppAuthenticatedUI(false, '');
       return;
@@ -1372,6 +1697,7 @@
       .maybeSingle();
 
     if (error || !parentRow) {
+      teardownRealtimeSync();
       hasCompletedInitialLoad = false;
       setAppAuthenticatedUI(false, session.user.email || 'לא ידוע');
       return;
@@ -1383,6 +1709,7 @@
 
     updateCardHeaders();
     await fetchRecords();
+    setupRealtimeSync();
     hasCompletedInitialLoad = true;
     setAppAuthenticatedUI(true, '');
     syncPushSubscription();
@@ -1400,7 +1727,7 @@
       setAppAuthenticatedUI(false, '');
       openSettings();
       if (wasQuickSetup) {
-        alert('החיבור ל-Supabase הוגדר אוטומטית!');
+        showToast('החיבור ל-Supabase הוגדר אוטומטית!', 'success');
       }
       return;
     }
@@ -1416,7 +1743,7 @@
     await handleAuthSession(data ? data.session : null);
 
     if (wasQuickSetup && !(data && data.session)) {
-      alert('החיבור ל-Supabase הוגדר אוטומטית! הזן את האימייל שלך לקבלת קישור התחברות.');
+      showToast('החיבור הוגדר! הזן אימייל לקבלת קוד או קישור התחברות.', 'info', 4000);
     }
   }
 
@@ -1478,8 +1805,8 @@
     });
   }
 
-  function manualRefresh() {
-    if (!confirmDiscardIfDirty()) return;
+  async function manualRefresh() {
+    if (!(await confirmDiscardIfDirty())) return;
     syncTodayDateIfRolledOver();
     const statusMsg = document.getElementById('statusMsg');
     statusMsg.style.color = 'var(--ds-text-secondary)';
@@ -1518,6 +1845,21 @@
     selectedNightWakings = val || '';
     document.querySelectorAll('#nightWakingsGroup .pill').forEach(p => {
       p.classList.toggle('active', p.dataset.val === selectedNightWakings);
+    });
+  }
+
+  function selectExceptionTag(val) {
+    selectedExceptionTag = (selectedExceptionTag === val) ? '' : val;
+    document.querySelectorAll('#exceptionGroup .exception-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.val === selectedExceptionTag);
+    });
+    onDailyInputChange();
+  }
+
+  function setExceptionTagExact(val) {
+    selectedExceptionTag = normalizeExceptionTag(val) || '';
+    document.querySelectorAll('#exceptionGroup .exception-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.val === selectedExceptionTag);
     });
   }
 
@@ -1614,7 +1956,7 @@
     const url = document.getElementById('supabaseUrlInput').value.trim().replace(/\/+$/, '');
     const key = document.getElementById('supabaseKeyInput').value.trim();
     if (!url || !key) {
-      alert('נא למלא את כתובת הפרויקט ומפתח הגישה.');
+      showToast('נא למלא את כתובת הפרויקט ומפתח הגישה.', 'error');
       return;
     }
 
@@ -1644,6 +1986,7 @@
     checkNotificationUI();
     closeSettings();
     syncPushSubscription();
+    showToast('ההגדרות נשמרו ✓', 'success');
     bootstrapAuthAndApp(false);
   }
 
@@ -1699,6 +2042,7 @@
           bedTime: normalizeTimeStr(r.bed_time) || '',
           sleepDifficulty: normalizeDifficultyEnum(r.sleep_difficulty) || '',
           bedtimeDurationMinutes: hasBedDur ? Number(r.bedtime_duration_minutes) : '',
+          exceptionTag: normalizeExceptionTag(r.exception_tag) || '',
           notes: r.notes || '',
           updatedAt: r.updated_at || '',
           morningUpdatedBy: r.morning_updated_by || '',
@@ -1707,9 +2051,14 @@
         };
       }).filter(r => Boolean(r.date));
 
-      if (!tagsRes.error && Array.isArray(tagsRes.data) && tagsRes.data.length > 0) {
+      if (!tagsRes.error && Array.isArray(tagsRes.data)) {
         const dbTags = tagsRes.data.map(t => String(t.name || '').trim()).filter(Boolean);
-        availableTags = Array.from(new Set([...DEFAULT_TAGS, ...availableTags, ...dbTags]));
+        let deletedDefaults = [];
+        try {
+          deletedDefaults = JSON.parse(localStorage.getItem('dean_deleted_default_tags') || '[]');
+        } catch (e) {}
+        const activeDefaults = DEFAULT_TAGS.filter(t => !deletedDefaults.includes(t));
+        availableTags = Array.from(new Set([...activeDefaults, ...dbTags]));
         localStorage.setItem('dean_custom_tags', JSON.stringify(availableTags));
       }
 
@@ -1742,6 +2091,121 @@
     }
   }
 
+  function getDraftStorageKey(dateStr) {
+    return dateStr ? `dean_draft_${dateStr}` : '';
+  }
+
+  function saveLocalDraft() {
+    const dateStr = document.getElementById('dateInput')?.value;
+    const key = getDraftStorageKey(dateStr);
+    if (!key) return;
+    try {
+      const data = JSON.parse(getFormSnapshot());
+      const hasAnyValue = Object.entries(data).some(([k, v]) => k !== 'skippedNap' && Boolean(v)) || Boolean(data.skippedNap);
+      if (!hasAnyValue) {
+        localStorage.removeItem(key);
+        return;
+      }
+      localStorage.setItem(key, JSON.stringify({ data, savedAt: Date.now() }));
+    } catch (e) {}
+  }
+
+  function clearLocalDraft(dateStr) {
+    const key = getDraftStorageKey(dateStr);
+    if (key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+    const banner = document.getElementById('draftBanner');
+    if (banner && (!dateStr || dateStr === document.getElementById('dateInput')?.value)) {
+      banner.style.display = 'none';
+    }
+  }
+
+  function updateDraftBanner(dateStr) {
+    const banner = document.getElementById('draftBanner');
+    if (!banner) return;
+    const key = getDraftStorageKey(dateStr);
+    if (!key) {
+      banner.style.display = 'none';
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) {
+        banner.style.display = 'none';
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.data) {
+        banner.style.display = 'none';
+        return;
+      }
+      const record = allRecords.find(r => r.date === dateStr);
+      const recordUpdatedMs = record && record.updatedAt ? new Date(record.updatedAt).getTime() : 0;
+      if (recordUpdatedMs && parsed.savedAt && parsed.savedAt <= recordUpdatedMs) {
+        localStorage.removeItem(key);
+        banner.style.display = 'none';
+        return;
+      }
+      if (JSON.stringify(parsed.data) === getFormSnapshot()) {
+        localStorage.removeItem(key);
+        banner.style.display = 'none';
+        return;
+      }
+      banner.style.display = 'flex';
+    } catch (e) {
+      banner.style.display = 'none';
+    }
+  }
+
+  function restoreLocalDraft() {
+    const dateStr = document.getElementById('dateInput')?.value;
+    const key = getDraftStorageKey(dateStr);
+    if (!key) return;
+    try {
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? JSON.parse(raw) : null;
+      const d = parsed && parsed.data;
+      if (!d) {
+        dismissLocalDraft();
+        return;
+      }
+      document.getElementById('wakeUpTime').value = d.wakeUpTime || '';
+      setNightWakingsExact(d.nightWakings || '');
+      document.getElementById('napStart').value = d.napStart || '';
+      document.getElementById('napEnd').value = d.napEnd || '';
+      skippedNap = Boolean(d.skippedNap);
+      updateSkipNapUI();
+      document.getElementById('afternoonActivity').value = d.afternoonActivity || '';
+      document.getElementById('bedTime').value = d.bedTime || '';
+      document.getElementById('bedtimeDurationMinutes').value = d.bedtimeDurationMinutes || '';
+      document.getElementById('notes').value = d.notes || '';
+      setDifficultyExact(d.sleepDifficulty || '');
+      setExceptionTagExact(d.exceptionTag || '');
+
+      syncQuickBedtimeChips();
+      updateNapDurationHint();
+      updateWakeWindowHint();
+      updateStageCardSummaries();
+      renderTags();
+      setStageCollapsed('morning', false);
+      setStageCollapsed('afternoon', false);
+      setStageCollapsed('evening', false);
+      setDirtyState(getFormSnapshot() !== initialFormSnapshot);
+      const banner = document.getElementById('draftBanner');
+      if (banner) banner.style.display = 'none';
+      showToast('הטיוטה המקומית שוחזרה', 'info');
+    } catch (e) {
+      dismissLocalDraft();
+    }
+  }
+
+  function dismissLocalDraft() {
+    const dateStr = document.getElementById('dateInput')?.value;
+    clearLocalDraft(dateStr);
+    showToast('התעלמנו מהטיוטה', 'info');
+  }
+
   function loadDateData(expandAll) {
     const selectedDate = document.getElementById('dateInput').value;
     currentLoadedDate = selectedDate;
@@ -1759,10 +2223,14 @@
     document.getElementById('bedtimeDurationMinutes').value = record ? (record.bedtimeDurationMinutes || '') : '';
     document.getElementById('notes').value = record ? (record.notes || '') : '';
     setDifficultyExact(record ? record.sleepDifficulty : '');
+    setExceptionTagExact(record ? record.exceptionTag : '');
 
     setUpdatedByBadge('morningUpdatedByBadge', record ? record.morningUpdatedBy : '');
     setUpdatedByBadge('afternoonUpdatedByBadge', record ? record.afternoonUpdatedBy : '');
     setUpdatedByBadge('eveningUpdatedByBadge', record ? record.eveningUpdatedBy : '');
+
+    const delBtn = document.getElementById('deleteRecordBtn');
+    if (delBtn) delBtn.style.display = record ? 'block' : 'none';
 
     syncQuickBedtimeChips();
     updateNapDurationHint();
@@ -1786,11 +2254,12 @@
 
     renderTags();
     captureFormSnapshot();
+    updateDraftBanner(selectedDate);
     maybeAutoPredictBedtime(true);
   }
 
-  function editHistoryDate(dateStr) {
-    if (dateStr !== currentLoadedDate && !confirmDiscardIfDirty()) return;
+  async function editHistoryDate(dateStr) {
+    if (dateStr !== currentLoadedDate && !(await confirmDiscardIfDirty())) return;
     document.getElementById('dateInput').value = dateStr;
     currentLoadedDate = dateStr;
     updateDateHumanLabel();
@@ -1829,7 +2298,7 @@
     const prev = idx >= 0 ? allRecords[idx] : {};
     const morningChanged = wakeUpTimeVal !== (prev.wakeUpTime || '') || selectedNightWakings !== (prev.nightWakings || '');
     const afternoonChanged = napStartVal !== (prev.napStart || '') || napEndVal !== (prev.napEnd || '') || String(napDurVal) !== String(prev.napDurationMinutes ?? '') || afternoonActivityVal !== (prev.afternoonActivity || '');
-    const eveningChanged = bedTimeVal !== (prev.bedTime || '') || selectedDifficulty !== (prev.sleepDifficulty || '') || String(bedDurRaw) !== String(prev.bedtimeDurationMinutes ?? '') || notesVal !== (prev.notes || '');
+    const eveningChanged = bedTimeVal !== (prev.bedTime || '') || selectedDifficulty !== (prev.sleepDifficulty || '') || String(bedDurRaw) !== String(prev.bedtimeDurationMinutes ?? '') || selectedExceptionTag !== (prev.exceptionTag || '') || notesVal !== (prev.notes || '');
 
     const morningUpdatedBy = morningChanged ? activeUserName : (prev.morningUpdatedBy || '');
     const afternoonUpdatedBy = afternoonChanged ? activeUserName : (prev.afternoonUpdatedBy || '');
@@ -1846,6 +2315,7 @@
       bed_time: bedTimeVal || null,
       sleep_difficulty: selectedDifficulty || null,
       bedtime_duration_minutes: bedDurRaw === '' ? null : Number(bedDurRaw),
+      exception_tag: selectedExceptionTag || null,
       notes: notesVal.trim() || null,
       morning_updated_by: morningUpdatedBy || null,
       afternoon_updated_by: afternoonUpdatedBy || null,
@@ -1874,7 +2344,9 @@
         bedTime: bedTimeVal,
         sleepDifficulty: selectedDifficulty,
         bedtimeDurationMinutes: bedDurRaw === '' ? '' : Number(bedDurRaw),
+        exceptionTag: selectedExceptionTag,
         notes: notesVal,
+        updatedAt: new Date().toISOString(),
         morningUpdatedBy,
         afternoonUpdatedBy,
         eveningUpdatedBy
@@ -1885,15 +2357,19 @@
       setUpdatedByBadge('morningUpdatedByBadge', savedRecord.morningUpdatedBy);
       setUpdatedByBadge('afternoonUpdatedByBadge', savedRecord.afternoonUpdatedBy);
       setUpdatedByBadge('eveningUpdatedByBadge', savedRecord.eveningUpdatedBy);
+      const delBtn = document.getElementById('deleteRecordBtn');
+      if (delBtn) delBtn.style.display = 'block';
       updateStageCardSummaries();
 
       btn.disabled = false;
       captureFormSnapshot();
+      clearLocalDraft(dateVal);
       renderHistory();
       if (document.getElementById('insightsView').style.display !== 'none') {
         renderInsights();
       }
 
+      showToast('נשמר בהצלחה ✓', 'success');
       statusMsg.style.color = 'var(--ds-success)';
       statusMsg.innerText = 'נשמר ב-Supabase';
       setTimeout(() => {
@@ -1905,6 +2381,50 @@
       setDirtyState(isFormDirty);
       statusMsg.style.color = 'var(--ds-danger)';
       statusMsg.innerText = 'שגיאה בשמירה. נסה שוב.';
+      showToast('שגיאה בשמירה', 'error');
+    }
+  }
+
+  async function deleteCurrentRecord() {
+    const dateVal = document.getElementById('dateInput')?.value;
+    if (!dateVal) return;
+    const confirmed = await showAppConfirm({
+      title: 'מחיקת רשומה',
+      message: `למחוק לצמיתות את הרשומה לתאריך ${formatHebrewDate(dateVal)}?`,
+      confirmLabel: 'מחק רשומה',
+      cancelLabel: 'ביטול',
+      danger: true
+    });
+    if (!confirmed) return;
+
+    const client = initSupabaseClient();
+    if (!client || !currentSession) {
+      setAppAuthenticatedUI(false, '');
+      return;
+    }
+
+    const delBtn = document.getElementById('deleteRecordBtn');
+    if (delBtn) delBtn.disabled = true;
+
+    try {
+      const { error } = await client
+        .from('daily_records')
+        .delete()
+        .eq('date', dateVal);
+      if (error) throw error;
+
+      clearLocalDraft(dateVal);
+      allRecords = allRecords.filter(r => r.date !== dateVal);
+      loadDateData();
+      renderHistory();
+      if (document.getElementById('insightsView').style.display !== 'none') {
+        renderInsights();
+      }
+      showToast('הרשומה נמחקה', 'info');
+    } catch (err) {
+      showToast('שגיאה במחיקת הרשומה', 'error');
+    } finally {
+      if (delBtn) delBtn.disabled = false;
     }
   }
 
@@ -1977,6 +2497,7 @@
           r.date,
           r.afternoonActivity,
           r.notes,
+          formatExceptionShort(r.exceptionTag),
           r.morningUpdatedBy,
           r.afternoonUpdatedBy,
           r.eveningUpdatedBy
@@ -2046,10 +2567,16 @@
       if (preBedWakeStr) metaItems.push(`ערות לערב: ${preBedWakeStr}`);
       if (updaters.length) metaItems.push(`עודכן: ${updaters.join(', ')}`);
 
+      const excLabel = formatExceptionShort(r.exceptionTag);
+      const excBadgeHtml = excLabel ? `<span class="exception-badge">${escapeHtml(excLabel)}</span>` : '';
+
       return `
         <div class="history-card" onclick="editHistoryDate('${escapeHtml(r.date)}')">
           <div class="history-header">
-            <span class="history-date-label">${formatHebrewDate(r.date)}</span>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span class="history-date-label">${formatHebrewDate(r.date)}</span>
+              ${excBadgeHtml}
+            </div>
             <span class="history-edit-hint">עריכה</span>
           </div>
           <div class="history-grid">
@@ -2118,10 +2645,34 @@
     setStatsPeriod(totalDays, true);
   }
 
+  let lastTimelineRecords = [];
+
+  function toggleTimelineDetail(dateStr) {
+    selectedTimelineDate = (selectedTimelineDate === dateStr) ? '' : dateStr;
+    renderTimeline(lastTimelineRecords);
+  }
+
+  function toggleExcludeExceptions() {
+    const chk = document.getElementById('excludeExceptionsCheck');
+    excludeExceptionsInInsights = Boolean(chk && chk.checked);
+    renderInsights();
+  }
+
   function renderTimeline(records) {
     const container = document.getElementById('timelineChart');
+    const titleEl = document.getElementById('timelineCardTitle');
+    lastTimelineRecords = records || [];
     if (!container) return;
-    const recent = records.slice(0, 14);
+    const recent = lastTimelineRecords.slice(0, 14);
+    if (titleEl) {
+      if (!recent.length) {
+        titleEl.innerText = 'ציר זמן יומי';
+      } else if (lastTimelineRecords.length > 14) {
+        titleEl.innerText = 'ציר זמן יומי (14 ימים אחרונים)';
+      } else {
+        titleEl.innerText = `ציר זמן יומי (${recent.length} ימים)`;
+      }
+    }
     if (!recent.length) {
       container.innerHTML = '<span style="color: var(--ds-text-muted)">אין נתונים להצגת ציר זמן.</span>';
       return;
@@ -2139,12 +2690,18 @@
       let bedM = timeToMinutes(r.bedTime);
       if (bedM !== null && bedM < 360) bedM += 1440;
 
+      const nightM = calcNightSleepMinutes(r.date, r.wakeUpTime);
+      const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
+      const napM = calcNapMinutes(r.napStart, r.napEnd) || (Number(r.napDurationMinutes) > 0 ? Number(r.napDurationMinutes) : 0);
+
       let elements = '';
       if (napSM !== null && napEM !== null && napEM > napSM) {
         const left = toPct(napSM);
         const right = toPct(napEM);
         const width = Math.max(2, right - left);
         elements += `<div class="timeline-nap-bar" style="left: ${left.toFixed(1)}%; width: ${width.toFixed(1)}%;" title="שנ״צ: ${r.napStart}–${r.napEnd}"></div>`;
+      } else if (isSkipped) {
+        elements += `<div class="timeline-nap-skipped" title="ללא שנ״צ"></div>`;
       }
       if (wakeM !== null) {
         elements += `<span class="timeline-dot wake" style="left: ${toPct(wakeM).toFixed(1)}%;" title="קימה: ${r.wakeUpTime}"></span>`;
@@ -2153,9 +2710,6 @@
         elements += `<span class="timeline-dot bed" style="left: ${toPct(bedM).toFixed(1)}%;" title="שינה: ${r.bedTime}"></span>`;
       }
 
-      const nightM = calcNightSleepMinutes(r.date, r.wakeUpTime);
-      const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
-      const napM = calcNapMinutes(r.napStart, r.napEnd) || (Number(r.napDurationMinutes) > 0 ? Number(r.napDurationMinutes) : 0);
       const hasTotal = nightM !== null && (napM > 0 || isSkipped);
       const totalLabel = hasTotal ? formatCompactHoursMinutes(nightM + napM) : '-';
       const totalTitle = hasTotal
@@ -2164,12 +2718,46 @@
 
       const parts = (r.date || '').split('-');
       const shortDate = parts.length === 3 ? `${parts[2]}/${parts[1]}` : r.date;
+      const isActive = selectedTimelineDate === r.date;
+
+      let detailHtml = '';
+      if (isActive) {
+        const excLabel = formatExceptionShort(r.exceptionTag);
+        const wakingsStr = formatNightWakingsShort(r.nightWakings);
+        const diffStr = formatDifficultyShort(r.sleepDifficulty);
+        const napDetail = isSkipped
+          ? 'ללא שנ״צ'
+          : (r.napStart && r.napEnd ? `${r.napStart}–${r.napEnd}${napM ? ` (${napM} דק׳)` : ''}` : (napM ? `${napM} דק׳` : '-'));
+        const bedDetail = `${r.bedTime || '-'}${diffStr ? ` (${diffStr})` : ''}${r.bedtimeDurationMinutes ? ` · ${r.bedtimeDurationMinutes} דק׳` : ''}`;
+        const sleepBreakdown = hasTotal
+          ? `סה״כ שינה: <b>${escapeHtml(totalLabel)}</b> (לילה ${escapeHtml(formatCompactHoursMinutes(nightM))}${isSkipped ? ', ללא שנ״צ' : `, שנ״צ ${escapeHtml(formatCompactHoursMinutes(napM))}`})`
+          : '';
+
+        detailHtml = `
+          <div class="timeline-detail-box">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; flex-wrap: wrap;">
+              <b>${escapeHtml(formatHebrewDate(r.date))}</b>
+              ${excLabel ? `<span class="exception-badge">${escapeHtml(excLabel)}</span>` : ''}
+            </div>
+            <div>קימה: <b>${escapeHtml(r.wakeUpTime || '-')}${wakingsStr ? ` (${wakingsStr} הת׳)` : ''}</b> · שנ״צ: <b>${escapeHtml(napDetail)}</b></div>
+            <div>שינה: <b>${escapeHtml(bedDetail)}</b></div>
+            ${sleepBreakdown ? `<div>${sleepBreakdown}</div>` : ''}
+            ${r.notes ? `<div style="color: var(--ds-text-secondary);">הערות: ${escapeHtml(r.notes)}</div>` : ''}
+            <div class="timeline-detail-actions">
+              <span style="color: var(--ds-text-muted); font-size: 0.78rem;">${r.afternoonActivity ? `אחה״צ: ${escapeHtml(r.afternoonActivity)}` : ''}</span>
+              <button type="button" class="icon-btn" style="padding: 4px 10px; font-size: 0.78rem; flex-shrink: 0;" onclick="editHistoryDate('${escapeHtml(r.date)}')">ערוך יום זה ›</button>
+            </div>
+          </div>
+        `;
+      }
+
       return `
-        <div class="timeline-row">
+        <div class="timeline-row interactive${isActive ? ' active-row' : ''}" onclick="toggleTimelineDetail('${escapeHtml(r.date)}')">
           <span class="timeline-date">${escapeHtml(shortDate)}</span>
           <div class="timeline-track">${elements}</div>
           <span class="timeline-total${hasTotal ? '' : ' empty'}" title="${escapeHtml(totalTitle)}">${escapeHtml(totalLabel)}</span>
         </div>
+        ${detailHtml}
       `;
     }).join('');
 
@@ -2189,20 +2777,43 @@
     const kpiGrid = document.getElementById('kpiGrid');
     const insightsList = document.getElementById('insightsList');
     const rangeLabel = document.getElementById('statsPeriodRangeLabel');
+    const excludeBar = document.getElementById('insightsExcludeBar');
+    const excludeCheck = document.getElementById('excludeExceptionsCheck');
+    const excludeLabel = document.getElementById('excludeExceptionsLabel');
 
     const todayStr = getLocalTodayStr();
     let records = [...allRecords].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    let rangeBaseText = '';
     if (statsPeriodDays > 0) {
       const startStr = getPeriodStartDateStr(statsPeriodDays);
       records = records.filter(r => r.date && r.date >= startStr && r.date <= todayStr);
-      if (rangeLabel) {
-        rangeLabel.innerText = `${formatShortDateIL(startStr)} – ${formatShortDateIL(todayStr)} (${statsPeriodDays} ימים)`;
-      }
-    } else if (rangeLabel) {
-      rangeLabel.innerText = records.length ? `כל ההיסטוריה (${records.length} ימים)` : '';
+      rangeBaseText = `${formatShortDateIL(startStr)} – ${formatShortDateIL(todayStr)} (${statsPeriodDays} ימים)`;
+    } else {
+      rangeBaseText = records.length ? `כל ההיסטוריה (${records.length} ימים)` : '';
+    }
+
+    const todayRec = allRecords.find(r => r.date === todayStr);
+    const hasTodayEvening = Boolean(
+      todayRec && (todayRec.bedTime || Number(todayRec.bedtimeDurationMinutes) > 0 || todayRec.sleepDifficulty)
+    );
+    if (rangeLabel) {
+      rangeLabel.innerText = (statsPeriodDays > 0 && records.length && !hasTodayEvening)
+        ? `${rangeBaseText} · ממוצעי ערב לפי ${statsPeriodDays} הערבים השלמים האחרונים`
+        : rangeBaseText;
     }
 
     renderTimeline(records);
+
+    const exceptionCount = records.filter(r => Boolean(r.exceptionTag)).length;
+    if (excludeBar) {
+      excludeBar.style.display = exceptionCount > 0 ? 'flex' : 'none';
+    }
+    if (excludeCheck) {
+      excludeCheck.checked = excludeExceptionsInInsights;
+    }
+    if (excludeLabel && exceptionCount > 0) {
+      excludeLabel.innerText = `החרג ${exceptionCount} ימים חריגים מהממוצעים והדפוסים`;
+    }
 
     if (!records.length) {
       kpiGrid.innerHTML = '<span style="color: var(--ds-text-muted); grid-column: 1 / -1;">אין נתונים להצגת ממוצעים בתקופה זו.</span>';
@@ -2212,10 +2823,6 @@
       return;
     }
 
-    const todayRec = allRecords.find(r => r.date === todayStr);
-    const hasTodayEvening = Boolean(
-      todayRec && (todayRec.bedTime || Number(todayRec.bedtimeDurationMinutes) > 0 || todayRec.sleepDifficulty)
-    );
     let eveningRecords = records;
     if (statsPeriodDays > 0) {
       const evStartStr = getPeriodStartDateStr(statsPeriodDays + (hasTodayEvening ? 0 : 1));
@@ -2225,27 +2832,42 @@
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     }
 
-    const wakeMins = records.map(r => timeToMinutes(r.wakeUpTime)).filter(v => v !== null);
+    const calcRecords = (excludeExceptionsInInsights && exceptionCount > 0)
+      ? records.filter(r => !r.exceptionTag)
+      : records;
+    const calcEveningRecords = (excludeExceptionsInInsights && exceptionCount > 0)
+      ? eveningRecords.filter(r => !r.exceptionTag)
+      : eveningRecords;
+
+    if (!calcRecords.length) {
+      kpiGrid.innerHTML = '<span style="color: var(--ds-text-muted); grid-column: 1 / -1;">כל הימים בתקופה זו מסומנים כחריגים (בטל החרגה כדי לראות ממוצעים).</span>';
+      insightsList.innerHTML = '<span style="color: var(--ds-text-muted)">אין ימים רגילים להצגת דפוסים בתקופה זו.</span>';
+      lastInsightsSummaryText = '';
+      renderAiInsightsPanel();
+      return;
+    }
+
+    const wakeMins = calcRecords.map(r => timeToMinutes(r.wakeUpTime)).filter(v => v !== null);
     const avgWake = wakeMins.length ? minutesToTime(wakeMins.reduce((a, b) => a + b, 0) / wakeMins.length) : '-';
 
-    const napDurs = records.map(r => {
+    const napDurs = calcRecords.map(r => {
       const m = calcNapMinutes(r.napStart, r.napEnd);
       if (m !== null) return m;
       return Number(r.napDurationMinutes) > 0 ? Number(r.napDurationMinutes) : null;
     }).filter(v => v !== null);
     const avgNap = napDurs.length ? `${Math.round(napDurs.reduce((a, b) => a + b, 0) / napDurs.length)} דק׳` : '-';
 
-    const bedMins = eveningRecords.map(r => {
+    const bedMins = calcEveningRecords.map(r => {
       const m = timeToMinutes(r.bedTime);
       if (m === null) return null;
       return m < 360 ? m + 1440 : m;
     }).filter(v => v !== null);
     const avgBed = bedMins.length ? minutesToTime(bedMins.reduce((a, b) => a + b, 0) / bedMins.length) : '-';
 
-    const bedDurs = eveningRecords.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
+    const bedDurs = calcEveningRecords.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
     const avgBedDur = bedDurs.length ? `${Math.round(bedDurs.reduce((a, b) => a + b, 0) / bedDurs.length)} דק׳` : '-';
 
-    const preBedWakeMins = eveningRecords.map(r => {
+    const preBedWakeMins = calcEveningRecords.map(r => {
       const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
       if (isSkipped || !r.napEnd || !r.bedTime) return null;
       const napEndM = timeToMinutes(r.napEnd);
@@ -2259,7 +2881,7 @@
       ? formatCompactHoursMinutes(preBedWakeMins.reduce((a, b) => a + b, 0) / preBedWakeMins.length)
       : '-';
 
-    const totalSleepMins = records.map(r => {
+    const totalSleepMins = calcRecords.map(r => {
       const nightM = calcNightSleepMinutes(r.date, r.wakeUpTime);
       if (nightM === null) return null;
       const isSkipped = !r.napStart && !r.napEnd && (r.napDurationMinutes === 0 || r.napDurationMinutes === '0');
@@ -2270,6 +2892,14 @@
     const avgTotalSleep = totalSleepMins.length
       ? formatCompactHoursMinutes(totalSleepMins.reduce((a, b) => a + b, 0) / totalSleepMins.length)
       : '-';
+
+    const diffs = calcEveningRecords.map(r => r.sleepDifficulty).filter(Boolean);
+    const easyCount = diffs.filter(d => d === SLEEP_DIFFICULTY_ENUM.EASY.key).length;
+    const pctEasyStr = diffs.length > 0 ? `${Math.round((easyCount / diffs.length) * 100)}%` : '-';
+
+    const wakingsList = calcRecords.map(r => r.nightWakings).filter(Boolean);
+    const zeroCount = wakingsList.filter(v => v === NIGHT_WAKINGS_ENUM.NONE.key).length;
+    const pctZeroStr = wakingsList.length > 0 ? `${Math.round((zeroCount / wakingsList.length) * 100)}%` : '-';
 
     kpiGrid.innerHTML = `
       <div class="kpi-box">
@@ -2296,12 +2926,21 @@
         <div class="kpi-label">סה״כ שינה ביממה</div>
         <div class="kpi-val">${avgTotalSleep}</div>
       </div>
+      <div class="kpi-box">
+        <div class="kpi-label">לילות רצופים</div>
+        <div class="kpi-val">${pctZeroStr}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">הרדמות קלות</div>
+        <div class="kpi-val">${pctEasyStr}</div>
+      </div>
     `;
 
     const insights = [];
     const summaryLines = [];
     const periodTitle = statsPeriodDays > 0 ? `${statsPeriodDays} ימים אחרונים` : 'כל התקופה';
-    summaryLines.push(`סיכום סדר היום של דין (${periodTitle} · ${records.length} ימים):`);
+    const excSuffix = (excludeExceptionsInInsights && exceptionCount > 0) ? ' (ללא ימים חריגים)' : '';
+    summaryLines.push(`סיכום סדר היום של דין (${periodTitle} · ${calcRecords.length} ימים${excSuffix}):`);
     summaryLines.push(`• קימה ממוצעת: ${avgWake}`);
     summaryLines.push(`• שנ״צ ממוצע: ${avgNap}`);
     summaryLines.push(`• הירדמות ממוצעת: ${avgBed} (משך הרדמה: ${avgBedDur})`);
@@ -2316,9 +2955,9 @@
     const prevStartStr = getPeriodStartDateStr(compareDays * 2 + evOffset);
     const prevEndStr = getPeriodStartDateStr(compareDays + 1 + evOffset);
     const curPeriodRecs = statsPeriodDays > 0
-      ? eveningRecords
-      : allRecords.filter(r => r.date && r.date >= curStartStr && r.date <= curEndStr);
-    const prevPeriodRecs = allRecords.filter(r => r.date && r.date >= prevStartStr && r.date <= prevEndStr);
+      ? calcEveningRecords
+      : allRecords.filter(r => r.date && r.date >= curStartStr && r.date <= curEndStr && (!excludeExceptionsInInsights || !r.exceptionTag));
+    const prevPeriodRecs = allRecords.filter(r => r.date && r.date >= prevStartStr && r.date <= prevEndStr && (!excludeExceptionsInInsights || !r.exceptionTag));
 
     const curBedDurs = curPeriodRecs.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
     const prevBedDurs = prevPeriodRecs.map(r => Number(r.bedtimeDurationMinutes)).filter(v => v > 0);
@@ -2331,32 +2970,29 @@
         const trendTitle = compareDays === 7 ? 'מגמה שבועית' : `מגמה (${compareDays} ימים)`;
         const prevLabel = compareDays === 7 ? 'מהשבוע הקודם' : `מ-${compareDays} הימים שקדמו להם`;
         insights.push(`<b>${trendTitle}:</b> ב-${compareDays} הערבים האחרונים ההרדמה ארכה בממוצע <b>${avgCur} דק׳</b> — ${dirText} ${prevLabel} (${avgPrev} דק׳).`);
+        summaryLines.push(`• ${trendTitle}: הרדמה ${dirText} (${avgCur} דק׳ מול ${avgPrev} דק׳)`);
       }
     }
 
-    const diffs = eveningRecords.map(r => r.sleepDifficulty).filter(Boolean);
     if (diffs.length > 0) {
-      const easyCount = diffs.filter(d => d === SLEEP_DIFFICULTY_ENUM.EASY.key).length;
       const pct = Math.round((easyCount / diffs.length) * 100);
       insights.push(`<b>הרדמות קלות:</b> ${easyCount} מתוך ${diffs.length} ערבים (${pct}%) הסתיימו בהרדמה קלה.`);
       summaryLines.push(`• הרדמות קלות: ${easyCount}/${diffs.length} (${pct}%)`);
     }
 
-    const wakingsList = records.map(r => r.nightWakings).filter(Boolean);
     if (wakingsList.length > 0) {
-      const zeroCount = wakingsList.filter(v => v === NIGHT_WAKINGS_ENUM.NONE.key).length;
       const pctZero = Math.round((zeroCount / wakingsList.length) * 100);
       insights.push(`<b>רציפות שינה:</b> ${zeroCount} מתוך ${wakingsList.length} לילות (${pctZero}%) עברו ללא התעוררויות.`);
       summaryLines.push(`• לילות רצופים: ${zeroCount}/${wakingsList.length} (${pctZero}%)`);
     }
 
-    const longNapBedDurs = eveningRecords
+    const longNapBedDurs = calcEveningRecords
       .filter(r => {
         const m = calcNapMinutes(r.napStart, r.napEnd) || Number(r.napDurationMinutes);
         return m >= 90 && Number(r.bedtimeDurationMinutes) > 0;
       })
       .map(r => Number(r.bedtimeDurationMinutes));
-    const shortNapBedDurs = eveningRecords
+    const shortNapBedDurs = calcEveningRecords
       .filter(r => {
         const m = calcNapMinutes(r.napStart, r.napEnd) || Number(r.napDurationMinutes);
         return m > 0 && m < 90 && Number(r.bedtimeDurationMinutes) > 0;
@@ -2371,7 +3007,7 @@
 
     // הצלבת פעילות אחה"צ עם משך הרדמה
     const tagCounts = {};
-    records.forEach(r => {
+    calcRecords.forEach(r => {
       if (!r.afternoonActivity) return;
       const tags = r.afternoonActivity.split(',').map(s => s.trim()).filter(Boolean);
       tags.forEach(t => {
@@ -2380,7 +3016,7 @@
     });
 
     const tagBedDurs = {};
-    eveningRecords.forEach(r => {
+    calcEveningRecords.forEach(r => {
       if (!r.afternoonActivity) return;
       const bedDur = Number(r.bedtimeDurationMinutes);
       if (!(bedDur > 0)) return;
@@ -2456,13 +3092,13 @@
 
     const ins = validEntry.insights || {};
     const highlightsHtml = Array.isArray(ins.highlights) && ins.highlights.length
-      ? ins.highlights.map(h => `<div class="insight-row">${escapeHtml(h)}</div>`).join('')
+      ? ins.highlights.map(h => `<div class="ai-insight-item">${escapeHtml(h)}</div>`).join('')
       : '';
 
     bodyEl.innerHTML = `
-      ${ins.summary ? `<div class="insight-row" style="font-weight: 600;">${escapeHtml(ins.summary)}</div>` : ''}
+      ${ins.summary ? `<div class="ai-insight-item" style="font-weight: 600;">${escapeHtml(ins.summary)}</div>` : ''}
       ${highlightsHtml}
-      ${ins.recommendation ? `<div class="insight-row" style="background: var(--ds-accent-soft); border-color: var(--ds-accent-border); color: var(--ds-accent-text);"><b>המלצה להיום:</b> ${escapeHtml(ins.recommendation)}</div>` : ''}
+      ${ins.recommendation ? `<div class="ai-insight-item rec"><b>המלצה להיום:</b> ${escapeHtml(ins.recommendation)}</div>` : ''}
     `;
   }
 
@@ -2562,11 +3198,12 @@
     const calcMins = skippedNap ? 0 : calcNapMinutes(napStart, napEnd);
     const napDurationMinutes = skippedNap ? 0 : (calcMins !== null ? calcMins : null);
     const afternoonActivity = document.getElementById('afternoonActivity').value.trim();
+    const exceptionTag = selectedExceptionTag || '';
 
     const hasMorning = Boolean(wakeUpTime && selectedNightWakings);
     const hasAfternoon = Boolean(skippedNap || (napStart && napEnd));
     const ready = Boolean(dateVal && hasMorning && hasAfternoon);
-    const key = `${dateVal}|${wakeUpTime}|${selectedNightWakings}|${napStart}|${napEnd}|${napDurationMinutes ?? ''}|${afternoonActivity}`;
+    const key = `${dateVal}|${wakeUpTime}|${selectedNightWakings}|${napStart}|${napEnd}|${napDurationMinutes ?? ''}|${afternoonActivity}${exceptionTag ? '|' + exceptionTag : ''}`;
 
     return {
       ready,
@@ -2576,7 +3213,8 @@
       napStart,
       napEnd,
       napDurationMinutes,
-      afternoonActivity
+      afternoonActivity,
+      exceptionTag
     };
   }
 
@@ -2694,6 +3332,7 @@
           napEnd: st.napEnd || null,
           napDurationMinutes: st.napDurationMinutes,
           afternoonActivity: st.afternoonActivity || null,
+          exceptionTag: st.exceptionTag || null,
           forceRefresh: Boolean(forceRefresh)
         }
       });
@@ -2718,11 +3357,25 @@
 
   function copyInsightsSummary() {
     if (!lastInsightsSummaryText) {
-      alert('אין עדיין מספיק נתונים ליצירת סיכום.');
+      showToast('אין עדיין מספיק נתונים ליצירת סיכום.', 'info');
       return;
     }
+
+    let fullText = lastInsightsSummaryText;
+    const aiEntry = aiInsightsMemoryCache[statsPeriodDays];
+    if (aiEntry && aiEntry.insights && (!aiEntry.expiresAt || new Date(aiEntry.expiresAt).getTime() > Date.now())) {
+      const ins = aiEntry.insights;
+      const aiParts = [];
+      if (ins.summary) aiParts.push(ins.summary);
+      if (ins.recommendation) aiParts.push(`המלצה להיום: ${ins.recommendation}`);
+      if (aiParts.length) {
+        fullText += `\n\nתובנות AI (Gemini):\n${aiParts.join('\n')}`;
+      }
+    }
+
     const btn = document.getElementById('copySummaryBtn');
     const onCopied = () => {
+      showToast('הסיכום הועתק ללוח ✓', 'success');
       if (!btn) return;
       const orig = btn.innerText;
       btn.innerText = 'הסיכום הועתק!';
@@ -2730,11 +3383,11 @@
     };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(lastInsightsSummaryText).then(onCopied).catch(() => {
-        prompt('העתק את הסיכום:', lastInsightsSummaryText);
+      navigator.clipboard.writeText(fullText).then(onCopied).catch(() => {
+        showAppCopyDialog('העתקת סיכום התקופה', fullText);
       });
     } else {
-      prompt('העתק את הסיכום:', lastInsightsSummaryText);
+      showAppCopyDialog('העתקת סיכום התקופה', fullText);
     }
   }
 
