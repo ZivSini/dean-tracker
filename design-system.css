@@ -198,6 +198,15 @@ header h1 {
   transition: all 0.15s ease;
 }
 
+.tab-btn:focus {
+  outline: none;
+}
+
+.tab-btn:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: -2px;
+}
+
 .tab-btn.active {
   background: var(--ds-surface);
   color: var(--ds-text-main);
@@ -401,7 +410,9 @@ input[type="time"],
 input[type="number"],
 input[type="url"],
 input[type="password"],
+input[type="email"],
 input[type="text"],
+select.ds-select,
 textarea {
   width: 100%;
   padding: 10px 12px;
@@ -413,10 +424,17 @@ textarea {
   transition: border-color 0.15s, background 0.15s;
 }
 
-input:focus, textarea:focus {
+input:focus, textarea:focus, select.ds-select:focus {
   outline: none;
   border-color: var(--ds-accent);
   background: var(--ds-surface);
+}
+
+.icon-btn svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+  flex-shrink: 0;
 }
 
 textarea { resize: vertical; min-height: 64px; }
@@ -668,19 +686,20 @@ textarea { resize: vertical; min-height: 64px; }
 
 .history-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 12px;
-  font-size: 0.86rem;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 6px 10px;
+  font-size: 0.85rem;
   color: var(--ds-text-secondary);
 }
 
 .history-cell {
   display: flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 5px;
+  white-space: normal;
+  line-height: 1.35;
+  min-width: 0;
 }
 
 .history-cell b {
@@ -711,20 +730,46 @@ textarea { resize: vertical; min-height: 64px; }
 
 .period-btn {
   flex: 1;
-  padding: 8px;
+  padding: 8px 4px;
   border-radius: 10px;
   border: 1px solid var(--ds-border);
   background: var(--ds-surface);
   font-weight: 600;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--ds-text-secondary);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .period-btn.active {
   background: var(--ds-accent);
   color: #FFFFFF;
   border-color: var(--ds-accent);
+}
+
+.custom-period-row {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+}
+
+.custom-period-row input,
+.custom-period-row select.ds-select {
+  height: 40px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+}
+
+.custom-period-row .btn-save {
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 0.85rem;
 }
 
 .kpi-grid {
@@ -757,8 +802,9 @@ textarea { resize: vertical; min-height: 64px; }
 
 .insight-row {
   background: var(--ds-bg);
-  border-right: 3px solid var(--ds-accent);
-  border-radius: 9px;
+  border: 1px solid var(--ds-border);
+  border-right: 3.5px solid var(--ds-accent);
+  border-radius: 4px 10px 10px 4px;
   padding: 10px 12px;
   margin-bottom: 9px;
   font-size: 0.88rem;
@@ -788,11 +834,92 @@ textarea { resize: vertical; min-height: 64px; }
   background: var(--ds-surface);
   border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-xl);
-  padding: 20px;
+  padding: 0;
   width: 100%;
   max-width: 440px;
-  max-height: 90vh;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 16px 20px 12px 20px;
+  border-bottom: 1px solid var(--ds-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-family: var(--ds-font-serif);
+  font-size: 1.3rem;
+}
+
+.modal-body {
+  padding: 16px 20px;
   overflow-y: auto;
+  flex: 1;
+}
+
+.modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.settings-accordion {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ds-border);
+}
+
+.settings-accordion summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ds-accent-text);
+  user-select: none;
+}
+
+.settings-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-accordion summary::after {
+  content: '▾';
+  font-size: 0.95rem;
+  transition: transform 0.15s ease;
+}
+
+.settings-accordion[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.settings-accordion-body {
+  margin-top: 12px;
+}
+
+.push-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--ds-surface-subtle);
+  border: 1px solid var(--ds-border);
+  font-size: 0.82rem;
+  margin-bottom: 10px;
 }
 
 .modal-section-title {
@@ -820,9 +947,17 @@ textarea { resize: vertical; min-height: 64px; }
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   cursor: pointer;
   color: var(--ds-text-main);
+}
+
+.notif-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--ds-accent);
+  flex-shrink: 0;
 }
 
 .notif-row input[type="time"] {
@@ -905,9 +1040,9 @@ textarea { resize: vertical; min-height: 64px; }
 }
 
 .quick-mins-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
   margin-top: 9px;
 }
 
@@ -915,10 +1050,12 @@ textarea { resize: vertical; min-height: 64px; }
   background: var(--ds-surface-subtle);
   border: 1px solid var(--ds-border);
   color: var(--ds-text-secondary);
-  padding: 6px 12px;
+  padding: 7px 4px;
   border-radius: var(--ds-radius-pill);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s ease;
   user-select: none;
@@ -993,7 +1130,7 @@ textarea { resize: vertical; min-height: 64px; }
 }
 
 .filter-select {
-  padding: 5px 10px;
+  padding: 5px 12px 5px 22px;
   border-radius: var(--ds-radius-pill);
   border: 1px solid var(--ds-border);
   background: var(--ds-bg);
@@ -1069,7 +1206,7 @@ textarea { resize: vertical; min-height: 64px; }
 .timeline-total {
   font-size: 0.74rem;
   font-weight: 700;
-  color: var(--ds-text-primary);
+  color: var(--ds-text-main);
   text-align: left;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

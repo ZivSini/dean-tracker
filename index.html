@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>סדר היום של דין</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#FAF7F2" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -11,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./design-system.css?v=45" />
+  <link rel="stylesheet" href="./design-system.css?v=46" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     @keyframes dsSpin { to { transform: rotate(360deg); } }
@@ -43,9 +44,13 @@
       <span class="brand-sub" id="userGreeting">יומן שינה ופעילות</span>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" id="refreshHeaderBtn" onclick="manualRefresh()" title="רענן נתונים">רענן</button>
-      <button class="icon-btn" onclick="testNotification()" title="בדיקת התראות">🔔</button>
-      <button class="icon-btn" onclick="openSettings()" title="הגדרות">⚙️</button>
+      <button class="icon-btn" id="refreshHeaderBtn" onclick="manualRefresh()" title="רענן נתונים" style="display: none;">רענן</button>
+      <button class="icon-btn" id="testNotifBtn" onclick="testNotification()" title="בדיקת התראות" aria-label="בדיקת התראות" style="display: none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
+      <button class="icon-btn" onclick="openSettings()" title="הגדרות" aria-label="הגדרות">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
   </div>
 </header>
@@ -276,14 +281,14 @@
       <button class="period-btn" id="periodCustomBtn" onclick="toggleCustomPeriod()">מותאם</button>
     </div>
 
-    <div id="customPeriodRow" style="display: none; align-items: center; gap: 8px; margin-bottom: 10px; padding: 10px 12px; background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-md);">
+    <div id="customPeriodRow" class="custom-period-row">
       <span style="font-size: 0.84rem; color: var(--ds-text-secondary); white-space: nowrap;">מהיום אחורה:</span>
-      <input type="number" id="customPeriodValue" min="1" max="365" value="10" style="width: 68px; padding: 7px 8px; text-align: center;" onkeydown="if(event.key==='Enter') applyCustomPeriod()" />
-      <select id="customPeriodUnit" style="flex: 1; padding: 7px 8px; border-radius: var(--ds-radius-sm); border: 1px solid var(--ds-border); background: var(--ds-surface); color: var(--ds-text-main); font-size: 0.86rem;">
+      <input type="number" id="customPeriodValue" min="1" max="365" value="10" style="width: 68px; text-align: center;" onkeydown="if(event.key==='Enter') applyCustomPeriod()" />
+      <select id="customPeriodUnit" class="ds-select" style="flex: 1;">
         <option value="1">ימים</option>
         <option value="7">שבועות</option>
       </select>
-      <button type="button" class="btn-save" style="width: auto; padding: 8px 14px; font-size: 0.84rem;" onclick="applyCustomPeriod()">החל</button>
+      <button type="button" class="btn-save" onclick="applyCustomPeriod()">החל</button>
     </div>
     <div id="statsPeriodRangeLabel" style="font-size: 0.78rem; color: var(--ds-text-muted); margin: -6px 4px 12px 4px;"></div>
 
@@ -347,59 +352,72 @@
 <!-- חלון הגדרות -->
 <div id="settingsModal" class="modal">
   <div class="modal-content">
-    <h3 style="margin-top: 0; font-family: var(--ds-font-serif); font-size: 1.3rem;">הגדרות</h3>
-    
-    <div class="modal-section-title" style="border-top: none; margin-top: 0; padding-top: 0;">זיהוי משתמש</div>
-    <div class="field">
-      <label for="userNameInput">השם שלך (נשמר במכשיר זה בלבד)</label>
-      <input type="text" id="userNameInput" placeholder="למשל: זיו או ספיר" />
-    </div>
-    <div id="settingsAuthStatus" style="display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: var(--ds-radius-sm); background: var(--ds-surface-subtle); margin-bottom: 10px; font-size: 0.82rem;">
-      <span id="settingsAuthEmail" dir="ltr" style="color: var(--ds-text-secondary); overflow: hidden; text-overflow: ellipsis;"></span>
-      <button type="button" class="icon-btn" style="padding: 5px 10px; font-size: 0.78rem;" onclick="signOutUser()">התנתק</button>
+    <div class="modal-header">
+      <h3>הגדרות</h3>
+      <button type="button" class="icon-btn" style="padding: 5px 10px; font-size: 0.82rem;" onclick="closeSettings()" aria-label="סגור הגדרות">✕</button>
     </div>
 
-    <div class="modal-section-title">חיבור ל-Supabase</div>
-    <div class="field">
-      <label for="supabaseUrlInput">כתובת פרויקט (Supabase URL)</label>
-      <input type="url" id="supabaseUrlInput" placeholder="https://xxxx.supabase.co" dir="ltr" />
-    </div>
-    <div class="field">
-      <label for="supabaseKeyInput">מפתח גישה ציבורי (Publishable / Anon Key)</label>
-      <input type="password" id="supabaseKeyInput" placeholder="sb_publishable_..." dir="ltr" />
-    </div>
-    <button type="button" class="btn-share" onclick="copyQuickSetupLink()">העתק קישור הגדרה מהירה לבן/בת הזוג</button>
+    <div class="modal-body">
+      <div class="modal-section-title" style="border-top: none; margin-top: 0; padding-top: 0;">זיהוי משתמש</div>
+      <div class="field">
+        <label for="userNameInput">השם שלך (נשמר במכשיר זה בלבד)</label>
+        <input type="text" id="userNameInput" placeholder="למשל: זיו או ספיר" />
+      </div>
+      <div id="settingsAuthStatus" style="display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: var(--ds-radius-sm); background: var(--ds-surface-subtle); margin-bottom: 10px; font-size: 0.82rem;">
+        <span id="settingsAuthEmail" dir="ltr" style="color: var(--ds-text-secondary); overflow: hidden; text-overflow: ellipsis;"></span>
+        <button type="button" class="icon-btn" style="padding: 5px 10px; font-size: 0.78rem;" onclick="signOutUser()">התנתק</button>
+      </div>
 
-    <div class="modal-section-title">שעות התראות חכמות</div>
-    <p style="font-size: 0.8rem; color: var(--ds-text-secondary); margin-top: 0;">
-      התראה תקפוץ רק אם החלק הרלוונטי ביום עדיין לא מולא ביומן.
-    </p>
+      <div class="modal-section-title">שעות התראות חכמות</div>
+      <div class="push-status-row" id="settingsPushStatusRow">
+        <span id="settingsPushStatusText" style="color: var(--ds-text-secondary);">בודק סטטוס Push...</span>
+        <button type="button" class="icon-btn" id="settingsTestPushBtn" style="padding: 5px 10px; font-size: 0.78rem;" onclick="testNotification()">שלח בדיקה</button>
+      </div>
+      <p style="font-size: 0.8rem; color: var(--ds-text-secondary); margin-top: 0;">
+        התראה תקפוץ רק אם החלק הרלוונטי ביום עדיין לא מולא ביומן.
+      </p>
 
-    <div class="notif-row">
-      <label>
-        <input type="checkbox" id="notifMorningEnabled" checked />
-        <span>תזכורת בוקר</span>
-      </label>
-      <input type="time" id="notifMorningTime" value="07:00" />
+      <div class="notif-row">
+        <label>
+          <input type="checkbox" id="notifMorningEnabled" checked />
+          <span>תזכורת בוקר</span>
+        </label>
+        <input type="time" id="notifMorningTime" value="07:00" />
+      </div>
+
+      <div class="notif-row">
+        <label>
+          <input type="checkbox" id="notifAfternoonEnabled" checked />
+          <span>תזכורת אחה״צ</span>
+        </label>
+        <input type="time" id="notifAfternoonTime" value="16:00" />
+      </div>
+
+      <div class="notif-row">
+        <label>
+          <input type="checkbox" id="notifEveningEnabled" checked />
+          <span>תזכורת ערב</span>
+        </label>
+        <input type="time" id="notifEveningTime" value="20:30" />
+      </div>
+
+      <details id="supabaseSettingsDetails" class="settings-accordion">
+        <summary>הגדרות חיבור ל-Supabase</summary>
+        <div class="settings-accordion-body">
+          <div class="field">
+            <label for="supabaseUrlInput">כתובת פרויקט (Supabase URL)</label>
+            <input type="url" id="supabaseUrlInput" placeholder="https://xxxx.supabase.co" dir="ltr" />
+          </div>
+          <div class="field">
+            <label for="supabaseKeyInput">מפתח גישה ציבורי (Publishable / Anon Key)</label>
+            <input type="password" id="supabaseKeyInput" placeholder="sb_publishable_..." dir="ltr" />
+          </div>
+          <button type="button" class="btn-share" onclick="copyQuickSetupLink()">העתק קישור הגדרה מהירה לבן/בת הזוג</button>
+        </div>
+      </details>
     </div>
 
-    <div class="notif-row">
-      <label>
-        <input type="checkbox" id="notifAfternoonEnabled" checked />
-        <span>תזכורת אחה״צ</span>
-      </label>
-      <input type="time" id="notifAfternoonTime" value="16:00" />
-    </div>
-
-    <div class="notif-row">
-      <label>
-        <input type="checkbox" id="notifEveningEnabled" checked />
-        <span>תזכורת ערב</span>
-      </label>
-      <input type="time" id="notifEveningTime" value="20:30" />
-    </div>
-
-    <div style="display: flex; gap: 10px; margin-top: 18px;">
+    <div class="modal-footer">
       <button class="btn-save" style="padding: 11px;" onclick="saveSettings()">שמור הגדרות</button>
       <button class="icon-btn" style="padding: 11px 16px;" onclick="closeSettings()">ביטול</button>
     </div>
@@ -1085,19 +1103,28 @@
     const insightsView = document.getElementById('insightsView');
     const stickySaveBar = document.getElementById('stickySaveBar');
 
+    const refreshBtn = document.getElementById('refreshHeaderBtn');
+    const testNotifBtn = document.getElementById('testNotifBtn');
+
     if (isAuthed) {
       authView.style.display = 'none';
       mainTabs.style.display = 'grid';
+      if (refreshBtn) refreshBtn.style.display = 'inline-flex';
+      if (testNotifBtn) testNotifBtn.style.display = 'inline-flex';
+      checkNotificationUI();
       switchTab(currentTab || 'daily');
       return;
     }
 
+    if (refreshBtn) refreshBtn.style.display = 'none';
+    if (testNotifBtn) testNotifBtn.style.display = 'none';
     mainTabs.style.display = 'none';
     dailyView.style.display = 'none';
     historyView.style.display = 'none';
     insightsView.style.display = 'none';
     stickySaveBar.style.display = 'none';
     authView.style.display = 'block';
+    checkNotificationUI();
 
     const titleEl = document.getElementById('authCardTitle');
     const descEl = document.getElementById('authCardDesc');
@@ -1346,11 +1373,68 @@
     });
   }
 
+  async function updateSettingsPushStatus() {
+    const statusText = document.getElementById('settingsPushStatusText');
+    const testBtn = document.getElementById('settingsTestPushBtn');
+    if (!statusText) return;
+
+    if (!('Notification' in window)) {
+      statusText.style.color = 'var(--ds-text-muted)';
+      statusText.innerText = 'הדפדפן לא תומך בהתראות';
+      if (testBtn) testBtn.style.display = 'none';
+      return;
+    }
+
+    const perm = Notification.permission;
+    if (perm === 'denied') {
+      statusText.style.color = 'var(--ds-danger)';
+      statusText.innerText = 'התראות חסומות בהגדרות הדפדפן';
+      if (testBtn) testBtn.style.display = 'none';
+      return;
+    }
+
+    if (perm === 'default') {
+      statusText.style.color = 'var(--ds-morning-text)';
+      statusText.innerText = 'התראות Push טרם הופעלו במכשיר זה';
+      if (testBtn) {
+        testBtn.style.display = 'inline-flex';
+        testBtn.innerText = 'הפעל עכשיו';
+      }
+      return;
+    }
+
+    let hasPushSub = false;
+    if ('serviceWorker' in navigator && 'PushManager' in window) {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        hasPushSub = Boolean(sub);
+      } catch (e) {}
+    }
+
+    if (testBtn) {
+      testBtn.style.display = currentSession ? 'inline-flex' : 'none';
+      testBtn.innerText = 'שלח בדיקה';
+    }
+    if (hasPushSub) {
+      statusText.style.color = 'var(--ds-success)';
+      statusText.innerText = 'Push פעיל ומחובר במכשיר זה ✓';
+    } else {
+      statusText.style.color = 'var(--ds-text-secondary)';
+      statusText.innerText = 'הרשאה אושרה (תזכורות מקומיות פעילות)';
+    }
+  }
+
   function openSettings() {
     const cfg = getConfig();
     document.getElementById('userNameInput').value = cfg.userName;
     document.getElementById('supabaseUrlInput').value = cfg.url;
     document.getElementById('supabaseKeyInput').value = cfg.key;
+
+    const detailsEl = document.getElementById('supabaseSettingsDetails');
+    if (detailsEl) {
+      detailsEl.open = !(cfg.url && cfg.key);
+    }
 
     const authStatus = document.getElementById('settingsAuthStatus');
     const authEmail = document.getElementById('settingsAuthEmail');
@@ -1369,6 +1453,7 @@
     document.getElementById('notifEveningEnabled').checked = prefs.evening.enabled;
     document.getElementById('notifEveningTime').value = prefs.evening.time;
 
+    updateSettingsPushStatus();
     document.getElementById('settingsModal').classList.add('open');
   }
 
@@ -2160,7 +2245,7 @@
 
     const ins = validEntry.insights || {};
     const highlightsHtml = Array.isArray(ins.highlights) && ins.highlights.length
-      ? ins.highlights.map(h => `<div class="insight-row">• ${escapeHtml(h)}</div>`).join('')
+      ? ins.highlights.map(h => `<div class="insight-row">${escapeHtml(h)}</div>`).join('')
       : '';
 
     bodyEl.innerHTML = `
@@ -2288,11 +2373,11 @@
     const resEl = document.getElementById('bedtimePredictionResult');
     if (!resEl) return;
     const win = p.recommendedWindow || p.idealTime || '-';
-    const ideal = p.idealTime ? ` (שעה אידיאלית: <b>${escapeHtml(p.idealTime)}</b>)` : '';
+    const ideal = p.idealTime ? `שעה אידיאלית: <b><span dir="ltr">${escapeHtml(p.idealTime)}</span></b>` : '';
     resEl.style.display = 'block';
     resEl.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;">
-        <strong style="color: var(--ds-text-main);">✨ השכבה מומלצת (AI): <span dir="ltr">${escapeHtml(win)}</span></strong>
+        <strong style="color: var(--ds-text-main);">השכבה מומלצת (AI): <span dir="ltr">${escapeHtml(win)}</span></strong>
         <button type="button" class="icon-btn" onclick="predictBedtime(true)" style="padding: 3px 8px; font-size: 0.74rem;">רענן</button>
       </div>
       ${ideal ? `<div style="color: var(--ds-accent-text); font-size: 0.82rem; margin-bottom: 4px;">${ideal}</div>` : ''}
@@ -2480,8 +2565,12 @@
   }
 
   function checkNotificationUI() {
-    if (!('Notification' in window)) return;
     const banner = document.getElementById('notifBanner');
+    if (!banner || !('Notification' in window)) return;
+    if (!currentSession) {
+      banner.style.display = 'none';
+      return;
+    }
     const prefs = getNotifPrefs();
     const activeTimes = [prefs.morning, prefs.afternoon, prefs.evening]
       .filter(p => p.enabled)
@@ -2502,6 +2591,7 @@
       await syncPushSubscription();
       testNotification();
     }
+    updateSettingsPushStatus();
   }
 
   function sendNotification(title, body, tag) {
