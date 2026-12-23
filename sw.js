@@ -1,8 +1,8 @@
-const CACHE_NAME = 'dean-tracker-v46';
+const CACHE_NAME = 'dean-tracker-v47';
 const ASSETS = [
   './',
   './index.html',
-  './design-system.css?v=46',
+  './design-system.css?v=47',
   './manifest.json',
   './icon.png',
   './badge.png'

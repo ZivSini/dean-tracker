@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./design-system.css?v=46" />
+  <link rel="stylesheet" href="./design-system.css?v=47" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     @keyframes dsSpin { to { transform: rotate(360deg); } }
@@ -99,7 +99,9 @@
   <!-- טאב 1: מעקב יומי -->
   <div id="dailyView" style="display: none;">
     <div class="date-strip">
-      <button type="button" class="date-nav-btn" onclick="shiftDate(-1)" title="יום קודם">‹</button>
+      <button type="button" class="date-nav-btn" onclick="shiftDate(-1)" title="יום קודם" aria-label="יום קודם">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
       <div class="date-center">
         <div class="date-top-row">
           <span class="date-human" id="dateHumanLabel">היום</span>
@@ -107,11 +109,13 @@
         </div>
         <input type="date" id="dateInput" dir="ltr" onchange="onDateChange()" />
       </div>
-      <button type="button" class="date-nav-btn" onclick="shiftDate(1)" title="יום הבא">›</button>
+      <button type="button" class="date-nav-btn" onclick="shiftDate(1)" title="יום הבא" aria-label="יום הבא">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
     </div>
 
     <!-- בוקר -->
-    <div class="card stage-morning">
+    <div class="card stage-morning" id="morningCard" onclick="onCollapsedCardClick(event, 'morning')">
       <div class="card-header">
         <div class="card-title-group">
           <span class="stage-dot"></span>
@@ -119,30 +123,35 @@
         </div>
         <div class="card-header-meta">
           <span class="card-meta-by" id="morningUpdatedByBadge"></span>
+          <button type="button" class="stage-toggle-btn" id="morningToggleBtn" onclick="event.stopPropagation(); toggleStageCard('morning')">כווץ</button>
         </div>
       </div>
 
-      <div class="field">
-        <label for="wakeUpTime">שעת התעוררות</label>
-        <div class="time-with-now">
-          <input type="time" id="wakeUpTime" oninput="onDailyInputChange(); updateWakeWindowHint();" />
-          <button type="button" class="btn-now" onclick="setNow('wakeUpTime'); updateWakeWindowHint();">עכשיו</button>
+      <div class="stage-summary" id="morningSummaryText"></div>
+
+      <div class="stage-body">
+        <div class="field">
+          <label for="wakeUpTime">שעת התעוררות</label>
+          <div class="time-with-now">
+            <input type="time" id="wakeUpTime" oninput="onDailyInputChange(); updateWakeWindowHint();" />
+            <button type="button" class="btn-now" onclick="setNow('wakeUpTime'); updateWakeWindowHint();">עכשיו</button>
+          </div>
         </div>
-      </div>
 
-      <div class="field">
-        <label>התעוררויות בלילה</label>
-        <div class="pill-group-4" id="nightWakingsGroup"></div>
-      </div>
+        <div class="field">
+          <label>התעוררויות בלילה</label>
+          <div class="pill-group-4" id="nightWakingsGroup"></div>
+        </div>
 
-      <div class="wake-window-hint" id="nightSleepHint">
-        <span>שנת לילה (מאתמול)</span>
-        <strong id="nightSleepValue"></strong>
+        <div class="wake-window-hint" id="nightSleepHint" onclick="handleNightSleepHintClick()">
+          <span id="nightSleepHintLabel">שנת לילה (מאתמול)</span>
+          <strong id="nightSleepValue"></strong>
+        </div>
       </div>
     </div>
 
     <!-- צהריים ואחר הצהריים -->
-    <div class="card stage-afternoon">
+    <div class="card stage-afternoon" id="afternoonCard" onclick="onCollapsedCardClick(event, 'afternoon')">
       <div class="card-header">
         <div class="card-title-group">
           <span class="stage-dot"></span>
@@ -150,52 +159,57 @@
         </div>
         <div class="card-header-meta">
           <span class="card-meta-by" id="afternoonUpdatedByBadge"></span>
+          <button type="button" class="stage-toggle-btn" id="afternoonToggleBtn" onclick="event.stopPropagation(); toggleStageCard('afternoon')">כווץ</button>
         </div>
       </div>
 
-      <div class="row-2 field" id="napTimesRow">
-        <div>
-          <label for="napStart">תחילת שנ״צ</label>
-          <div class="time-with-now">
-            <input type="time" id="napStart" oninput="onNapTimeInput()" />
-            <button type="button" class="btn-now" onclick="setNow('napStart'); onNapTimeInput();">עכשיו</button>
+      <div class="stage-summary" id="afternoonSummaryText"></div>
+
+      <div class="stage-body">
+        <div class="row-2 field" id="napTimesRow">
+          <div>
+            <label for="napStart">תחילת שנ״צ</label>
+            <div class="time-with-now">
+              <input type="time" id="napStart" oninput="onNapTimeInput()" />
+              <button type="button" class="btn-now" onclick="setNow('napStart'); onNapTimeInput();">עכשיו</button>
+            </div>
+          </div>
+          <div>
+            <label for="napEnd">סיום שנ״צ</label>
+            <div class="time-with-now">
+              <input type="time" id="napEnd" oninput="onNapTimeInput()" />
+              <button type="button" class="btn-now" onclick="setNow('napEnd'); onNapTimeInput();">עכשיו</button>
+            </div>
           </div>
         </div>
-        <div>
-          <label for="napEnd">סיום שנ״צ</label>
-          <div class="time-with-now">
-            <input type="time" id="napEnd" oninput="onNapTimeInput()" />
-            <button type="button" class="btn-now" onclick="setNow('napEnd'); onNapTimeInput();">עכשיו</button>
-          </div>
+
+        <div class="nap-skip-row">
+          <button type="button" class="pill-toggle" id="skipNapBtn" onclick="toggleSkipNap()">ללא שנ״צ היום</button>
         </div>
-      </div>
 
-      <div class="nap-skip-row">
-        <button type="button" class="pill-toggle" id="skipNapBtn" onclick="toggleSkipNap()">ללא שנ״צ היום</button>
-      </div>
+        <div class="nap-duration-hint" id="napDurationHint">
+          <span id="napDurationHintText"></span>
+        </div>
 
-      <div class="nap-duration-hint" id="napDurationHint">
-        <span id="napDurationHintText"></span>
-      </div>
+        <div class="wake-window-hint" id="morningWakeWindowHint">
+          <span id="morningWakeWindowLabel">חלון ערות מהבוקר</span>
+          <strong id="morningWakeWindowValue"></strong>
+        </div>
 
-      <div class="wake-window-hint" id="morningWakeWindowHint">
-        <span>חלון ערות מהבוקר</span>
-        <strong id="morningWakeWindowValue"></strong>
-      </div>
-
-      <div class="field" style="margin-top: 14px;">
-        <label for="afternoonActivity">פעילות אחר הצהריים</label>
-        <textarea id="afternoonActivity" oninput="syncTagSelectionFromText(); onDailyInputChange();" placeholder="בחר תגית או כתוב חופשי..."></textarea>
-        <div class="tags-wrap" id="tagsContainer"></div>
-        <div class="add-tag-box" id="addTagBox">
-          <input type="text" id="newTagInput" placeholder="שם התגית החדשה (למשל: ים)" />
-          <button type="button" onclick="submitNewTag()">הוסף</button>
+        <div class="field" style="margin-top: 14px;">
+          <label for="afternoonActivity">פעילות אחר הצהריים</label>
+          <textarea id="afternoonActivity" oninput="syncTagSelectionFromText(); onDailyInputChange();" placeholder="בחר תגית או כתוב חופשי..."></textarea>
+          <div class="tags-wrap" id="tagsContainer"></div>
+          <div class="add-tag-box" id="addTagBox">
+            <input type="text" id="newTagInput" placeholder="שם התגית החדשה (למשל: ים)" />
+            <button type="button" onclick="submitNewTag()">הוסף</button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- ערב והרדמה -->
-    <div class="card stage-evening">
+    <div class="card stage-evening" id="eveningCard" onclick="onCollapsedCardClick(event, 'evening')">
       <div class="card-header">
         <div class="card-title-group">
           <span class="stage-dot"></span>
@@ -203,47 +217,52 @@
         </div>
         <div class="card-header-meta">
           <span class="card-meta-by" id="eveningUpdatedByBadge"></span>
+          <button type="button" class="stage-toggle-btn" id="eveningToggleBtn" onclick="event.stopPropagation(); toggleStageCard('evening')">כווץ</button>
         </div>
       </div>
 
-      <div class="row-2 field">
-        <div>
-          <label for="bedTime">שעת הליכה לישון</label>
-          <div class="time-with-now">
-            <input type="time" id="bedTime" oninput="onDailyInputChange(); updateWakeWindowHint();" />
-            <button type="button" class="btn-now" onclick="setNow('bedTime'); updateWakeWindowHint();">עכשיו</button>
+      <div class="stage-summary" id="eveningSummaryText"></div>
+
+      <div class="stage-body">
+        <div id="bedtimePredictionWrap" style="margin-bottom: 12px;">
+          <div id="bedtimePredictionResult" style="display: none; padding: 10px 12px; border-radius: var(--ds-radius-md); background: var(--ds-evening-soft); border: 1px solid var(--ds-border); font-size: 0.85rem;"></div>
+        </div>
+
+        <div class="row-2 field">
+          <div>
+            <label for="bedTime">שעת הליכה לישון</label>
+            <div class="time-with-now">
+              <input type="time" id="bedTime" oninput="onBedTimeInput()" />
+              <button type="button" class="btn-now" onclick="setNow('bedTime'); onBedTimeInput();">עכשיו</button>
+            </div>
+          </div>
+          <div>
+            <label for="bedtimeDurationMinutes">משך ההרדמה (דקות)</label>
+            <input type="number" id="bedtimeDurationMinutes" placeholder="למשל: 20" min="0" max="240" oninput="syncQuickBedtimeChips(); onDailyInputChange();" />
+            <div class="quick-mins-row" id="quickBedtimeMins">
+              <button type="button" class="quick-min-chip" data-mins="10" onclick="setBedtimeMinutes(10)">10 דק׳</button>
+              <button type="button" class="quick-min-chip" data-mins="15" onclick="setBedtimeMinutes(15)">15 דק׳</button>
+              <button type="button" class="quick-min-chip" data-mins="20" onclick="setBedtimeMinutes(20)">20 דק׳</button>
+              <button type="button" class="quick-min-chip" data-mins="30" onclick="setBedtimeMinutes(30)">30 דק׳</button>
+              <button type="button" class="quick-min-chip" data-mins="45" onclick="setBedtimeMinutes(45)">45 דק׳</button>
+            </div>
           </div>
         </div>
-        <div>
-          <label for="bedtimeDurationMinutes">משך ההרדמה (דקות)</label>
-          <input type="number" id="bedtimeDurationMinutes" placeholder="למשל: 20" min="0" max="240" oninput="syncQuickBedtimeChips(); onDailyInputChange();" />
-          <div class="quick-mins-row" id="quickBedtimeMins">
-            <button type="button" class="quick-min-chip" data-mins="10" onclick="setBedtimeMinutes(10)">10 דק׳</button>
-            <button type="button" class="quick-min-chip" data-mins="15" onclick="setBedtimeMinutes(15)">15 דק׳</button>
-            <button type="button" class="quick-min-chip" data-mins="20" onclick="setBedtimeMinutes(20)">20 דק׳</button>
-            <button type="button" class="quick-min-chip" data-mins="30" onclick="setBedtimeMinutes(30)">30 דק׳</button>
-            <button type="button" class="quick-min-chip" data-mins="45" onclick="setBedtimeMinutes(45)">45 דק׳</button>
-          </div>
+
+        <div class="wake-window-hint" id="wakeWindowHint">
+          <span id="wakeWindowHintLabel">חלון ערות מהשנ״צ</span>
+          <strong id="wakeWindowHintValue"></strong>
         </div>
-      </div>
 
-      <div class="wake-window-hint" id="wakeWindowHint">
-        <span id="wakeWindowHintLabel">חלון ערות מהשנ״צ</span>
-        <strong id="wakeWindowHintValue"></strong>
-      </div>
+        <div class="field" style="margin-top: 14px;">
+          <label>איך הייתה ההרדמה?</label>
+          <div class="pill-group" id="difficultyGroup"></div>
+        </div>
 
-      <div id="bedtimePredictionWrap" style="margin-top: 10px;">
-        <div id="bedtimePredictionResult" style="display: none; padding: 10px 12px; border-radius: var(--ds-radius-md); background: var(--ds-evening-soft); border: 1px solid var(--ds-border); font-size: 0.85rem;"></div>
-      </div>
-
-      <div class="field" style="margin-top: 14px;">
-        <label>איך הייתה ההרדמה?</label>
-        <div class="pill-group" id="difficultyGroup"></div>
-      </div>
-
-      <div class="field">
-        <label for="notes">הערות נוספות</label>
-        <input type="text" id="notes" oninput="onDailyInputChange()" placeholder="מצב רוח, שיניים, חריגים..." />
+        <div class="field">
+          <label for="notes">הערות נוספות</label>
+          <input type="text" id="notes" oninput="onDailyInputChange()" placeholder="מצב רוח, שיניים, חריגים..." />
+        </div>
       </div>
     </div>
   </div>
@@ -257,6 +276,7 @@
         </div>
         <span class="reminder-badge" id="historyCountBadge"></span>
       </div>
+      <input type="text" id="historySearchInput" class="history-search-input" placeholder="חיפוש בהערות, פעילות או תאריך..." oninput="onHistorySearchInput()" />
       <div class="history-filters" id="historyFilters">
         <button type="button" class="filter-chip active" data-diff="" onclick="setHistoryDiffFilter('')">הכל</button>
         <button type="button" class="filter-chip" data-diff="EASY" onclick="setHistoryDiffFilter('EASY')">קלה</button>
@@ -599,6 +619,14 @@
     return `${h}:${String(m).padStart(2, '0')} שעות (${mins} דק׳)`;
   }
 
+  let canJumpToMissingYesterday = false;
+
+  function handleNightSleepHintClick() {
+    if (canJumpToMissingYesterday) {
+      shiftDate(-1);
+    }
+  }
+
   function updateNapDurationHint() {
     const startVal = document.getElementById('napStart').value;
     const endVal = document.getElementById('napEnd').value;
@@ -606,16 +634,34 @@
     const hintText = document.getElementById('napDurationHintText');
 
     if (skippedNap) {
-      hintBox.classList.remove('visible');
+      hintBox.classList.remove('visible', 'warn');
       return;
+    }
+
+    if (startVal && endVal) {
+      const s = timeToMinutes(startVal);
+      const e = timeToMinutes(endVal);
+      if (s !== null && e !== null) {
+        if (e <= s) {
+          hintText.innerText = 'שעת סיום השנ״צ מוקדמת משעת ההתחלה — בדוק את השעות';
+          hintBox.classList.add('visible', 'warn');
+          return;
+        }
+        if (e - s > 360) {
+          hintText.innerText = 'משך השנ״צ חורג מ-6 שעות — בדוק את השעות';
+          hintBox.classList.add('visible', 'warn');
+          return;
+        }
+      }
     }
 
     const mins = calcNapMinutes(startVal, endVal);
     if (mins !== null) {
       hintText.innerText = `משך שנ״צ מחושב: ${formatDurationLabel(mins)}`;
+      hintBox.classList.remove('warn');
       hintBox.classList.add('visible');
     } else {
-      hintBox.classList.remove('visible');
+      hintBox.classList.remove('visible', 'warn');
     }
   }
 
@@ -647,6 +693,17 @@
     }
     updateNapDurationHint();
     updateWakeWindowHint();
+    onDailyInputChange();
+  }
+
+  function onBedTimeInput() {
+    updateWakeWindowHint();
+    if (typeof scheduleAutoBedtimePrediction === 'function') {
+      const st = getMorningAfternoonPredictionState();
+      if (st.ready && bedtimePredictionCache[st.key]) {
+        renderBedtimePredictionData(bedtimePredictionCache[st.key]);
+      }
+    }
     onDailyInputChange();
   }
 
@@ -704,21 +761,38 @@
 
   function updateWakeWindowHint() {
     const nightBox = document.getElementById('nightSleepHint');
+    const nightLabelEl = document.getElementById('nightSleepHintLabel');
     const nightValEl = document.getElementById('nightSleepValue');
     const wakeVal = document.getElementById('wakeUpTime').value;
     const selectedDate = document.getElementById('dateInput').value;
 
+    canJumpToMissingYesterday = false;
     if (nightBox && nightValEl) {
       const nightMins = calcNightSleepMinutes(selectedDate, wakeVal);
       if (nightMins !== null) {
+        if (nightLabelEl) nightLabelEl.innerText = 'שנת לילה (מאתמול)';
         nightValEl.innerText = formatHumanHoursMinutes(nightMins);
+        nightBox.classList.remove('clickable', 'warn');
         nightBox.classList.add('visible');
+      } else if (wakeVal && selectedDate) {
+        const prevDate = getPrevDateStr(selectedDate);
+        const prevRec = allRecords.find(r => r.date === prevDate);
+        if (!prevRec || !prevRec.bedTime) {
+          canJumpToMissingYesterday = true;
+          if (nightLabelEl) nightLabelEl.innerText = 'שנת לילה (מאתמול)';
+          nightValEl.innerText = 'חסרה שעה מאתמול · להשלמה ›';
+          nightBox.classList.remove('warn');
+          nightBox.classList.add('visible', 'clickable');
+        } else {
+          nightBox.classList.remove('visible', 'clickable', 'warn');
+        }
       } else {
-        nightBox.classList.remove('visible');
+        nightBox.classList.remove('visible', 'clickable', 'warn');
       }
     }
 
     const morningBox = document.getElementById('morningWakeWindowHint');
+    const morningLabelEl = document.getElementById('morningWakeWindowLabel');
     const morningValEl = document.getElementById('morningWakeWindowValue');
     const napStartVal = document.getElementById('napStart').value;
 
@@ -726,16 +800,23 @@
       const wakeM = timeToMinutes(wakeVal);
       const napStartM = timeToMinutes(napStartVal);
       if (!skippedNap && wakeM !== null && napStartM !== null) {
-        let morningDiff = napStartM - wakeM;
-        if (morningDiff < 0) morningDiff += 1440;
-        if (morningDiff > 0 && morningDiff <= 720) {
-          morningValEl.innerText = formatHumanHoursMinutes(morningDiff);
-          morningBox.classList.add('visible');
+        if (napStartM <= wakeM) {
+          if (morningLabelEl) morningLabelEl.innerText = 'בדיקת שעות';
+          morningValEl.innerText = 'תחילת השנ״צ מוקדמת משעת הקימה';
+          morningBox.classList.add('visible', 'warn');
         } else {
-          morningBox.classList.remove('visible');
+          const morningDiff = napStartM - wakeM;
+          if (morningDiff > 0 && morningDiff <= 720) {
+            if (morningLabelEl) morningLabelEl.innerText = 'חלון ערות מהבוקר';
+            morningValEl.innerText = formatHumanHoursMinutes(morningDiff);
+            morningBox.classList.remove('warn');
+            morningBox.classList.add('visible');
+          } else {
+            morningBox.classList.remove('visible', 'warn');
+          }
         }
       } else {
-        morningBox.classList.remove('visible');
+        morningBox.classList.remove('visible', 'warn');
       }
     }
 
@@ -749,18 +830,25 @@
 
     const bedM = timeToMinutes(bedVal);
     if (bedM === null) {
-      hintBox.classList.remove('visible');
+      hintBox.classList.remove('visible', 'warn');
       return;
     }
 
     if (!skippedNap && napEndVal) {
       const napEndM = timeToMinutes(napEndVal);
       if (napEndM !== null) {
+        if (bedM <= napEndM && bedM >= 360) {
+          hintLabel.innerText = 'בדיקת שעות';
+          hintValue.innerText = 'שעת ההליכה לישון מוקדמת מסיום השנ״צ';
+          hintBox.classList.add('visible', 'warn');
+          return;
+        }
         let diff = bedM - napEndM;
         if (diff < 0) diff += 1440;
         if (diff > 0 && diff <= 720) {
           hintLabel.innerText = 'חלון ערות מהשנ״צ';
           hintValue.innerText = formatHumanHoursMinutes(diff);
+          hintBox.classList.remove('warn');
           hintBox.classList.add('visible');
           return;
         }
@@ -773,13 +861,71 @@
         if (diff > 0 && diff <= 1080) {
           hintLabel.innerText = 'ערות מהבוקר (ללא שנ״צ)';
           hintValue.innerText = formatHumanHoursMinutes(diff);
+          hintBox.classList.remove('warn');
           hintBox.classList.add('visible');
           return;
         }
       }
     }
 
-    hintBox.classList.remove('visible');
+    hintBox.classList.remove('visible', 'warn');
+  }
+
+  function setStageCollapsed(stage, collapsed) {
+    const card = document.getElementById(`${stage}Card`);
+    const btn = document.getElementById(`${stage}ToggleBtn`);
+    if (!card || !btn) return;
+    card.classList.toggle('collapsed', Boolean(collapsed));
+    btn.innerText = collapsed ? 'עריכה' : 'כווץ';
+  }
+
+  function toggleStageCard(stage) {
+    const card = document.getElementById(`${stage}Card`);
+    if (!card) return;
+    setStageCollapsed(stage, !card.classList.contains('collapsed'));
+  }
+
+  function onCollapsedCardClick(event, stage) {
+    const card = document.getElementById(`${stage}Card`);
+    if (card && card.classList.contains('collapsed')) {
+      setStageCollapsed(stage, false);
+    }
+  }
+
+  function updateStageCardSummaries() {
+    const wakeVal = document.getElementById('wakeUpTime').value;
+    const wakingsShort = formatNightWakingsShort(selectedNightWakings);
+    const mParts = [];
+    if (wakeVal) mParts.push(`קימה ${wakeVal}`);
+    if (wakingsShort) mParts.push(`${wakingsShort} התעוררויות`);
+    const mSum = document.getElementById('morningSummaryText');
+    if (mSum) mSum.innerText = mParts.length ? mParts.join(' · ') : 'טרם מולאו נתוני בוקר';
+
+    const napStartVal = document.getElementById('napStart').value;
+    const napEndVal = document.getElementById('napEnd').value;
+    const actVal = document.getElementById('afternoonActivity').value.trim();
+    const aParts = [];
+    if (skippedNap) {
+      aParts.push('ללא שנ״צ');
+    } else if (napStartVal && napEndVal) {
+      const mins = calcNapMinutes(napStartVal, napEndVal);
+      aParts.push(`שנ״צ ${napStartVal}–${napEndVal}${mins ? ` (${mins} דק׳)` : ''}`);
+    } else if (napStartVal) {
+      aParts.push(`התחיל שנ״צ ב-${napStartVal}`);
+    }
+    if (actVal) aParts.push(actVal);
+    const aSum = document.getElementById('afternoonSummaryText');
+    if (aSum) aSum.innerText = aParts.length ? aParts.join(' · ') : 'טרם מולאו נתוני צהריים';
+
+    const bedVal = document.getElementById('bedTime').value;
+    const bedDur = document.getElementById('bedtimeDurationMinutes').value.trim();
+    const diffShort = formatDifficultyShort(selectedDifficulty);
+    const eParts = [];
+    if (bedVal) eParts.push(`הושכב ב-${bedVal}`);
+    if (diffShort) eParts.push(diffShort);
+    if (bedDur) eParts.push(`${bedDur} דק׳`);
+    const eSum = document.getElementById('eveningSummaryText');
+    if (eSum) eSum.innerText = eParts.length ? eParts.join(' · ') : 'טרם מולאו נתוני ערב';
   }
 
   function getFormSnapshot() {
@@ -802,7 +948,8 @@
     const btn = document.getElementById('saveBtn');
     if (!btn || btn.disabled) return;
     btn.classList.toggle('dirty', dirty);
-    btn.innerText = dirty ? 'שמור עדכון • שינויים לא שמורים' : 'שמור עדכון';
+    btn.classList.toggle('clean', !dirty);
+    btn.innerText = dirty ? 'שמור עדכון • שינויים לא שמורים' : 'הכל שמור ✓';
   }
 
   function captureFormSnapshot() {
@@ -811,6 +958,7 @@
   }
 
   function onDailyInputChange() {
+    updateStageCardSummaries();
     if (!initialFormSnapshot) return;
     setDirtyState(getFormSnapshot() !== initialFormSnapshot);
     if (typeof scheduleAutoBedtimePrediction === 'function') {
@@ -1594,7 +1742,7 @@
     }
   }
 
-  function loadDateData() {
+  function loadDateData(expandAll) {
     const selectedDate = document.getElementById('dateInput').value;
     currentLoadedDate = selectedDate;
     const record = allRecords.find(r => r.date === selectedDate);
@@ -1619,6 +1767,23 @@
     syncQuickBedtimeChips();
     updateNapDurationHint();
     updateWakeWindowHint();
+    updateStageCardSummaries();
+
+    const isToday = selectedDate === getLocalTodayStr();
+    const hasMorningComplete = Boolean(record && record.wakeUpTime && record.nightWakings);
+    const hasAfternoonComplete = Boolean(record && (skippedNap || (record.napStart && record.napEnd)));
+    const hasEveningComplete = Boolean(record && (record.bedTime || record.sleepDifficulty));
+
+    if (!expandAll && isToday && !hasEveningComplete) {
+      setStageCollapsed('morning', hasMorningComplete);
+      setStageCollapsed('afternoon', hasAfternoonComplete);
+      setStageCollapsed('evening', false);
+    } else {
+      setStageCollapsed('morning', false);
+      setStageCollapsed('afternoon', false);
+      setStageCollapsed('evening', false);
+    }
+
     renderTags();
     captureFormSnapshot();
     maybeAutoPredictBedtime(true);
@@ -1629,7 +1794,7 @@
     document.getElementById('dateInput').value = dateStr;
     currentLoadedDate = dateStr;
     updateDateHumanLabel();
-    loadDateData();
+    loadDateData(true);
     switchTab('daily');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1641,10 +1806,7 @@
       setAppAuthenticatedUI(false, '');
       return;
     }
-    if (!cfg.userName) {
-      openSettings();
-      return;
-    }
+    const activeUserName = cfg.userName || (currentSession.user && currentSession.user.email ? currentSession.user.email.split('@')[0] : 'הורה');
 
     const btn = document.getElementById('saveBtn');
     const statusMsg = document.getElementById('statusMsg');
@@ -1669,9 +1831,9 @@
     const afternoonChanged = napStartVal !== (prev.napStart || '') || napEndVal !== (prev.napEnd || '') || String(napDurVal) !== String(prev.napDurationMinutes ?? '') || afternoonActivityVal !== (prev.afternoonActivity || '');
     const eveningChanged = bedTimeVal !== (prev.bedTime || '') || selectedDifficulty !== (prev.sleepDifficulty || '') || String(bedDurRaw) !== String(prev.bedtimeDurationMinutes ?? '') || notesVal !== (prev.notes || '');
 
-    const morningUpdatedBy = morningChanged ? cfg.userName : (prev.morningUpdatedBy || '');
-    const afternoonUpdatedBy = afternoonChanged ? cfg.userName : (prev.afternoonUpdatedBy || '');
-    const eveningUpdatedBy = eveningChanged ? cfg.userName : (prev.eveningUpdatedBy || '');
+    const morningUpdatedBy = morningChanged ? activeUserName : (prev.morningUpdatedBy || '');
+    const afternoonUpdatedBy = afternoonChanged ? activeUserName : (prev.afternoonUpdatedBy || '');
+    const eveningUpdatedBy = eveningChanged ? activeUserName : (prev.eveningUpdatedBy || '');
 
     const dbPayload = {
       date: dateVal,
@@ -1723,6 +1885,7 @@
       setUpdatedByBadge('morningUpdatedByBadge', savedRecord.morningUpdatedBy);
       setUpdatedByBadge('afternoonUpdatedByBadge', savedRecord.afternoonUpdatedBy);
       setUpdatedByBadge('eveningUpdatedByBadge', savedRecord.eveningUpdatedBy);
+      updateStageCardSummaries();
 
       btn.disabled = false;
       captureFormSnapshot();
@@ -1745,7 +1908,16 @@
     }
   }
 
-  // --- טאב ימים אחרונים (סינון והרחבה) ---
+  // --- טאב ימים אחרונים (סינון, חיפוש והרחבה) ---
+  let historySearchQuery = '';
+
+  function onHistorySearchInput() {
+    const input = document.getElementById('historySearchInput');
+    historySearchQuery = input ? input.value : '';
+    historyLimit = 14;
+    renderHistory();
+  }
+
   function populateHistoryTagFilter() {
     const select = document.getElementById('historyTagFilter');
     if (!select) return;
@@ -1797,6 +1969,21 @@
         (r.afternoonActivity || '').split(',').map(s => s.trim()).includes(historyTagFilter)
       );
     }
+    const q = historySearchQuery.trim().toLowerCase();
+    if (q) {
+      filtered = filtered.filter(r => {
+        const hay = [
+          formatHebrewDate(r.date),
+          r.date,
+          r.afternoonActivity,
+          r.notes,
+          r.morningUpdatedBy,
+          r.afternoonUpdatedBy,
+          r.eveningUpdatedBy
+        ].filter(Boolean).join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+    }
 
     const visible = filtered.slice(0, historyLimit);
     countBadge.innerText = filtered.length === visible.length
@@ -1832,9 +2019,32 @@
       }
 
       const diffLabel = formatDifficultyShort(r.sleepDifficulty);
-      const diffText = diffLabel
-        ? `${diffLabel}${r.bedtimeDurationMinutes ? ` (${r.bedtimeDurationMinutes} דק׳)` : ''}`
-        : (r.bedtimeDurationMinutes ? `${r.bedtimeDurationMinutes} דק׳` : '-');
+      const diffCls = r.sleepDifficulty ? r.sleepDifficulty.toLowerCase() : '';
+      let diffHtml = '<b>-</b>';
+      if (diffLabel) {
+        diffHtml = `<span class="diff-pill ${diffCls}">${escapeHtml(diffLabel)}</span>${r.bedtimeDurationMinutes ? ` <b>(${escapeHtml(r.bedtimeDurationMinutes)} דק׳)</b>` : ''}`;
+      } else if (r.bedtimeDurationMinutes) {
+        diffHtml = `<b>${escapeHtml(r.bedtimeDurationMinutes)} דק׳</b>`;
+      }
+
+      const nightM = calcNightSleepMinutes(r.date, r.wakeUpTime);
+      const napMForTotal = mins || 0;
+      const hasTotal = nightM !== null && (napMForTotal > 0 || isSkipped);
+      let preBedWakeStr = '';
+      if (!isSkipped && r.napEnd && r.bedTime) {
+        const neM = timeToMinutes(r.napEnd);
+        const bM = timeToMinutes(r.bedTime);
+        if (neM !== null && bM !== null) {
+          let wDiff = bM - neM;
+          if (wDiff < 0) wDiff += 1440;
+          if (wDiff > 0 && wDiff <= 720) preBedWakeStr = formatCompactHoursMinutes(wDiff);
+        }
+      }
+      const updaters = Array.from(new Set([r.morningUpdatedBy, r.afternoonUpdatedBy, r.eveningUpdatedBy].filter(Boolean)));
+      const metaItems = [];
+      if (hasTotal) metaItems.push(`סה״כ שינה: ${formatCompactHoursMinutes(nightM + napMForTotal)}`);
+      if (preBedWakeStr) metaItems.push(`ערות לערב: ${preBedWakeStr}`);
+      if (updaters.length) metaItems.push(`עודכן: ${updaters.join(', ')}`);
 
       return `
         <div class="history-card" onclick="editHistoryDate('${escapeHtml(r.date)}')">
@@ -1846,8 +2056,9 @@
             <div class="history-cell">קימה: <b>${escapeHtml(wakeText)}</b></div>
             <div class="history-cell">שנ״צ: <b>${escapeHtml(napText)}</b></div>
             <div class="history-cell">שינה: <b>${escapeHtml(r.bedTime || '-')}</b></div>
-            <div class="history-cell">הרדמה: <b>${escapeHtml(diffText)}</b></div>
+            <div class="history-cell">הרדמה: ${diffHtml}</div>
           </div>
+          ${metaItems.length ? `<div class="history-meta-row">${metaItems.map(m => `<span>${escapeHtml(m)}</span>`).join('')}</div>` : ''}
           ${r.afternoonActivity ? `<div class="history-activity">אחה״צ: ${escapeHtml(r.afternoonActivity)}</div>` : ''}
           ${r.notes ? `<div class="history-notes">הערות: ${escapeHtml(r.notes)}</div>` : ''}
         </div>
@@ -2369,16 +2580,44 @@
     };
   }
 
+  let bedtimePredictionExpanded = false;
+
+  function toggleBedtimePredictionDetails() {
+    bedtimePredictionExpanded = !bedtimePredictionExpanded;
+    const st = getMorningAfternoonPredictionState();
+    if (st.ready && bedtimePredictionCache[st.key]) {
+      renderBedtimePredictionData(bedtimePredictionCache[st.key]);
+    }
+  }
+
   function renderBedtimePredictionData(p) {
     const resEl = document.getElementById('bedtimePredictionResult');
     if (!resEl) return;
     const win = p.recommendedWindow || p.idealTime || '-';
-    const ideal = p.idealTime ? `שעה אידיאלית: <b><span dir="ltr">${escapeHtml(p.idealTime)}</span></b>` : '';
+    const bedVal = document.getElementById('bedTime') ? document.getElementById('bedTime').value : '';
     resEl.style.display = 'block';
+
+    if (bedVal && !bedtimePredictionExpanded) {
+      resEl.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <span style="color: var(--ds-text-secondary); font-size: 0.82rem;">הומלץ (AI): <strong style="color: var(--ds-text-main);" dir="ltr">${escapeHtml(win)}</strong></span>
+          <div style="display: flex; gap: 6px; flex-shrink: 0;">
+            <button type="button" class="icon-btn" onclick="toggleBedtimePredictionDetails()" style="padding: 3px 8px; font-size: 0.74rem;">פרטים</button>
+            <button type="button" class="icon-btn" onclick="predictBedtime(true)" style="padding: 3px 8px; font-size: 0.74rem;">רענן</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const ideal = p.idealTime ? `שעה אידיאלית: <b><span dir="ltr">${escapeHtml(p.idealTime)}</span></b>` : '';
     resEl.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;">
         <strong style="color: var(--ds-text-main);">השכבה מומלצת (AI): <span dir="ltr">${escapeHtml(win)}</span></strong>
-        <button type="button" class="icon-btn" onclick="predictBedtime(true)" style="padding: 3px 8px; font-size: 0.74rem;">רענן</button>
+        <div style="display: flex; gap: 6px; flex-shrink: 0;">
+          ${bedVal ? `<button type="button" class="icon-btn" onclick="toggleBedtimePredictionDetails()" style="padding: 3px 8px; font-size: 0.74rem;">כווץ</button>` : ''}
+          <button type="button" class="icon-btn" onclick="predictBedtime(true)" style="padding: 3px 8px; font-size: 0.74rem;">רענן</button>
+        </div>
       </div>
       ${ideal ? `<div style="color: var(--ds-accent-text); font-size: 0.82rem; margin-bottom: 4px;">${ideal}</div>` : ''}
       ${p.reason ? `<div style="color: var(--ds-text-secondary);">${escapeHtml(p.reason)}</div>` : ''}
