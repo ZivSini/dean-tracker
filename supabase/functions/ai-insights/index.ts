@@ -98,6 +98,56 @@ async function generateCleanHebrewJson(
   throw new Error(lastError || "Failed to generate clean Hebrew response.");
 }
 
+const DEFAULT_CHILD_BIRTH_DATE = "2025-01-19";
+
+function getIsraelTodayStr(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jerusalem",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function formatChildAgeHebrew(birthDateStr: string, refDateStr: string): { totalMonths: number; label: string } {
+  const cleanBirth = /^\d{4}-\d{2}-\d{2}$/.test(birthDateStr) ? birthDateStr : DEFAULT_CHILD_BIRTH_DATE;
+  const cleanRef = /^\d{4}-\d{2}-\d{2}$/.test(refDateStr) ? refDateStr : getIsraelTodayStr();
+  const [by, bm, bd] = cleanBirth.split("-").map(Number);
+  const [ry, rm, rd] = cleanRef.split("-").map(Number);
+
+  let years = ry - by;
+  let months = rm - bm;
+  if (rd < bd) months -= 1;
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+  if (years < 0) {
+    years = 0;
+    months = 0;
+  }
+
+  const totalMonths = years * 12 + months;
+  let label = "";
+  if (years === 0) {
+    label = months === 1 ? "חודש אחד" : `${months} חודשים`;
+  } else if (years === 1) {
+    if (months === 0) label = "שנה";
+    else if (months === 1) label = "שנה וחודש";
+    else label = `שנה ו-${months} חודשים`;
+  } else if (years === 2) {
+    if (months === 0) label = "שנתיים";
+    else if (months === 1) label = "שנתיים וחודש";
+    else label = `שנתיים ו-${months} חודשים`;
+  } else {
+    if (months === 0) label = `${years} שנים`;
+    else if (months === 1) label = `${years} שנים וחודש`;
+    else label = `${years} שנים ו-${months} חודשים`;
+  }
+
+  return { totalMonths, label };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -134,11 +184,18 @@ Deno.serve(async (req: Request) => {
     }
 
     const userEmail = userData.user.email.toLowerCase();
-    const { data: allowedRow } = await supabase
-      .from("allowed_parents")
-      .select("email")
-      .ilike("email", userEmail)
-      .maybeSingle();
+    const [{ data: allowedRow }, { data: childProfile }] = await Promise.all([
+      supabase
+        .from("allowed_parents")
+        .select("email")
+        .ilike("email", userEmail)
+        .maybeSingle(),
+      supabase
+        .from("child_profile")
+        .select("birth_date")
+        .eq("name", "דין")
+        .maybeSingle(),
+    ]);
 
     if (!allowedRow) {
       return new Response(
@@ -153,6 +210,10 @@ Deno.serve(async (req: Request) => {
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    const childBirthDate = childProfile?.birth_date
+      ? String(childProfile.birth_date).slice(0, 10)
+      : DEFAULT_CHILD_BIRTH_DATE;
 
     const body = await req.json().catch(() => ({}));
     const action = body?.action || "insights";
@@ -169,6 +230,7 @@ Deno.serve(async (req: Request) => {
       const afternoonActivity = body?.afternoonActivity || null;
       const exceptionTag = body?.exceptionTag || null;
       const forceRefresh = Boolean(body?.forceRefresh);
+      const childAge = formatChildAgeHebrew(childBirthDate, targetDate || getIsraelTodayStr());
 
       const { data: history, error: histErr } = await supabase
         .from("daily_records")
@@ -201,9 +263,10 @@ Deno.serve(async (req: Request) => {
 
       const prompt = [
         "אתה יועץ שינה לפעוטות. תן המלצה מדויקת לשעת ההשכבה של דין הערב על סמך הנתונים של היום וההיסטוריה שלו מ-21 הימים האחרונים.",
+        `פרטי הילד: דין בן ${childAge.label} (כ-${childAge.totalMonths} חודשים, תאריך לידה: ${childBirthDate}). התאם את חלונות הערות וצפי השכבה לגילו ההתפתחותי.`,
         "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' היום (במקרה כזה חלון הערות נמדד מהבוקר וכדאי להקדים השכבה).",
         "שים לב: exception_tag מציין יום חריג (SICK=מחלה, TEETHING=שיניים, TRAVEL=נסיעה, OTHER=חריג אחר) — אל תיתן לימים חריגים בעבר להטות את ההמלצה לשגרה רגילה, ואם היום עצמו חריג קח זאת בחשבון בעדינות.",
-        "נתוני היום: " + JSON.stringify({ date: targetDate, wakeUpTime, napStart, napEnd, napDurationMinutes, afternoonActivity, exceptionTag }),
+        "נתוני היום: " + JSON.stringify({ date: targetDate, childAge: childAge.label, childAgeMonths: childAge.totalMonths, wakeUpTime, napStart, napEnd, napDurationMinutes, afternoonActivity, exceptionTag }),
         "היסטוריית שינה אחרונה: " + JSON.stringify(history ?? []),
         "החזר JSON תקין בלבד במבנה: { \"recommendedWindow\": \"HH:MM–HH:MM\", \"idealTime\": \"HH:MM\", \"reason\": \"הסבר קצר של משפט אחד עד שניים בעברית\", \"confidence\": \"high\" | \"medium\" | \"low\" }."
       ].join("\n\n");
@@ -236,20 +299,16 @@ Deno.serve(async (req: Request) => {
       .select("date,wake_up_time,night_wakings,nap_start,nap_end,nap_duration_minutes,afternoon_activity,bed_time,sleep_difficulty,bedtime_duration_minutes,notes,exception_tag,updated_at")
       .order("date", { ascending: false });
 
-    let todayIl = "";
+    const todayIl = getIsraelTodayStr();
     let standardStartStr = "";
     if (daysNum > 0) {
-      todayIl = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Jerusalem",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
       const [ty, tm, td] = todayIl.split("-").map(Number);
       standardStartStr = new Date(Date.UTC(ty, tm - 1, td - Math.max(0, daysNum - 1))).toISOString().slice(0, 10);
       const extendedStartStr = new Date(Date.UTC(ty, tm - 1, td - daysNum)).toISOString().slice(0, 10);
       query = query.gte("date", extendedStartStr).lte("date", todayIl);
     }
+
+    const childAge = formatChildAgeHebrew(childBirthDate, todayIl);
 
     const { data: fetchedRecords, error: dbErr } = await query;
     if (dbErr) throw dbErr;
@@ -284,7 +343,7 @@ Deno.serve(async (req: Request) => {
       (max, r) => (r.updated_at && r.updated_at > max ? r.updated_at : max),
       ""
     );
-    const recordsHash = `${records.length}_${latestUpdated}`;
+    const recordsHash = `${records.length}_${latestUpdated}_${childAge.totalMonths}m`;
     const cacheKey = `insights_${daysNum}d`;
 
     if (!forceRefresh) {
@@ -306,6 +365,7 @@ Deno.serve(async (req: Request) => {
 
     const prompt = [
       "אתה יועץ שינה ופעילות לפעוטות. נתח את יומן השינה והפעילות הבא של דין (JSON) ותן תובנות קצרות, חמות ומעשיות בעברית להורים (זיו וספיר).",
+      `פרטי הילד: דין בן ${childAge.label} (כ-${childAge.totalMonths} חודשים, תאריך לידה: ${childBirthDate}). התאם את ההמלצות לצורכי השינה האופייניים לגילו.`,
       "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' באותו יום; night_wakings: NONE=0, ONCE=1, TWICE=2, MULTIPLE=3+; sleep_difficulty: EASY/MEDIUM/HARD; exception_tag (SICK=מחלה, TEETHING=שיניים, TRAVEL=נסיעה, OTHER=חריג) מציין ימים חריגים שחשוב להבחין בינם לבין השגרה הרגילה.",
       "החזר JSON תקין בלבד במבנה: { \"summary\": string, \"highlights\": string[], \"recommendation\": string } (עד 3-4 נקודות ב-highlights, משפט אחד קצר לכל נקודה).",
       JSON.stringify(records)
