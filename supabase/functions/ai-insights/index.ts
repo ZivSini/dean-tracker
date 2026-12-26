@@ -100,6 +100,24 @@ async function generateCleanHebrewJson(
 
 const DEFAULT_CHILD_BIRTH_DATE = "2025-01-19";
 
+type DaycareDayConfig = {
+  in_daycare: boolean;
+  drop_off?: string;
+  pick_up?: string;
+};
+
+const DEFAULT_DAYCARE_SCHEDULE: Record<string, DaycareDayConfig> = {
+  "0": { in_daycare: true, drop_off: "07:30", pick_up: "15:45" },
+  "1": { in_daycare: true, drop_off: "07:30", pick_up: "15:45" },
+  "2": { in_daycare: true, drop_off: "07:30", pick_up: "15:45" },
+  "3": { in_daycare: true, drop_off: "07:30", pick_up: "15:45" },
+  "4": { in_daycare: true, drop_off: "07:30", pick_up: "15:45" },
+  "5": { in_daycare: true, drop_off: "07:30", pick_up: "11:45" },
+  "6": { in_daycare: false },
+};
+
+const HEBREW_WEEKDAY_NAMES = ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת"];
+
 function getIsraelTodayStr(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jerusalem",
@@ -107,6 +125,30 @@ function getIsraelTodayStr(): string {
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
+}
+
+function getDaycareContextForDate(schedule: Record<string, DaycareDayConfig>, dateStr: string): string {
+  const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getIsraelTodayStr();
+  const [y, m, d] = cleanDate.split("-").map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const dayName = HEBREW_WEEKDAY_NAMES[dow] ?? "";
+  const cfg = schedule?.[String(dow)] ?? DEFAULT_DAYCARE_SCHEDULE[String(dow)];
+  if (!cfg || !cfg.in_daycare) {
+    return `${dayName} — ללא גן (יום בבית עם ההורים)`;
+  }
+  const hours = cfg.drop_off && cfg.pick_up ? `${cfg.drop_off}–${cfg.pick_up}` : "שעות גן";
+  const isHalfDay = dow === 5 || (cfg.pick_up && cfg.pick_up < "13:00");
+  return isHalfDay
+    ? `${dayName} — יום גן קצר (${hours}, איסוף לפני השנ״צ; שנ״צ בבית)`
+    : `${dayName} — יום גן מלא (${hours}; שנ״צ בגן)`;
+}
+
+function formatWeeklyDaycareSummary(schedule: Record<string, DaycareDayConfig>): string {
+  const sunThu = schedule?.["0"] ?? DEFAULT_DAYCARE_SCHEDULE["0"];
+  const fri = schedule?.["5"] ?? DEFAULT_DAYCARE_SCHEDULE["5"];
+  const sunThuRange = sunThu?.in_daycare ? `${sunThu.drop_off ?? "07:30"}–${sunThu.pick_up ?? "15:45"}` : "ללא גן";
+  const friRange = fri?.in_daycare ? `${fri.drop_off ?? "07:30"}–${fri.pick_up ?? "11:45"} (איסוף לפני השנ״צ)` : "ללא גן";
+  return `שגרת גן רגילה (אלא אם סומן חריג/חופש): א׳–ה׳ בגן ${sunThuRange} (שנ״צ בגן), שישי יום קצר ${friRange}, שבת ללא גן (בבית).`;
 }
 
 function formatChildAgeHebrew(birthDateStr: string, refDateStr: string): { totalMonths: number; label: string } {
@@ -192,7 +234,7 @@ Deno.serve(async (req: Request) => {
         .maybeSingle(),
       supabase
         .from("child_profile")
-        .select("birth_date")
+        .select("birth_date,daycare_schedule")
         .eq("name", "דין")
         .maybeSingle(),
     ]);
@@ -214,6 +256,12 @@ Deno.serve(async (req: Request) => {
     const childBirthDate = childProfile?.birth_date
       ? String(childProfile.birth_date).slice(0, 10)
       : DEFAULT_CHILD_BIRTH_DATE;
+    const rawSchedule = childProfile?.daycare_schedule;
+    const daycareSchedule: Record<string, DaycareDayConfig> =
+      rawSchedule && typeof rawSchedule === "object" && Object.keys(rawSchedule).length > 0
+        ? (rawSchedule as Record<string, DaycareDayConfig>)
+        : DEFAULT_DAYCARE_SCHEDULE;
+    const weeklyDaycareSummary = formatWeeklyDaycareSummary(daycareSchedule);
 
     const body = await req.json().catch(() => ({}));
     const action = body?.action || "insights";
@@ -230,7 +278,9 @@ Deno.serve(async (req: Request) => {
       const afternoonActivity = body?.afternoonActivity || null;
       const exceptionTag = body?.exceptionTag || null;
       const forceRefresh = Boolean(body?.forceRefresh);
-      const childAge = formatChildAgeHebrew(childBirthDate, targetDate || getIsraelTodayStr());
+      const effectiveDate = targetDate || getIsraelTodayStr();
+      const childAge = formatChildAgeHebrew(childBirthDate, effectiveDate);
+      const daycareToday = getDaycareContextForDate(daycareSchedule, effectiveDate);
 
       const { data: history, error: histErr } = await supabase
         .from("daily_records")
@@ -264,9 +314,10 @@ Deno.serve(async (req: Request) => {
       const prompt = [
         "אתה יועץ שינה לפעוטות. תן המלצה מדויקת לשעת ההשכבה של דין הערב על סמך הנתונים של היום וההיסטוריה שלו מ-21 הימים האחרונים.",
         `פרטי הילד: דין בן ${childAge.label} (כ-${childAge.totalMonths} חודשים, תאריך לידה: ${childBirthDate}). התאם את חלונות הערות וצפי השכבה לגילו ההתפתחותי.`,
+        `${weeklyDaycareSummary}\nהיום הנבדק: ${daycareToday}.`,
         "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' היום (במקרה כזה חלון הערות נמדד מהבוקר וכדאי להקדים השכבה).",
         "שים לב: exception_tag מציין יום חריג (SICK=מחלה, TEETHING=שיניים, TRAVEL=נסיעה, OTHER=חריג אחר) — אל תיתן לימים חריגים בעבר להטות את ההמלצה לשגרה רגילה, ואם היום עצמו חריג קח זאת בחשבון בעדינות.",
-        "נתוני היום: " + JSON.stringify({ date: targetDate, childAge: childAge.label, childAgeMonths: childAge.totalMonths, wakeUpTime, napStart, napEnd, napDurationMinutes, afternoonActivity, exceptionTag }),
+        "נתוני היום: " + JSON.stringify({ date: targetDate, childAge: childAge.label, childAgeMonths: childAge.totalMonths, daycareContext: daycareToday, wakeUpTime, napStart, napEnd, napDurationMinutes, afternoonActivity, exceptionTag }),
         "היסטוריית שינה אחרונה: " + JSON.stringify(history ?? []),
         "החזר JSON תקין בלבד במבנה: { \"recommendedWindow\": \"HH:MM–HH:MM\", \"idealTime\": \"HH:MM\", \"reason\": \"הסבר קצר של משפט אחד עד שניים בעברית\", \"confidence\": \"high\" | \"medium\" | \"low\" }."
       ].join("\n\n");
@@ -343,7 +394,7 @@ Deno.serve(async (req: Request) => {
       (max, r) => (r.updated_at && r.updated_at > max ? r.updated_at : max),
       ""
     );
-    const recordsHash = `${records.length}_${latestUpdated}_${childAge.totalMonths}m`;
+    const recordsHash = `${records.length}_${latestUpdated}_${childAge.totalMonths}m_dc1`;
     const cacheKey = `insights_${daysNum}d`;
 
     if (!forceRefresh) {
@@ -363,12 +414,19 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const recordsWithDayContext = records.map((r) => {
+      const [ry, rm, rd] = String(r.date).split("-").map(Number);
+      const dow = new Date(Date.UTC(ry, rm - 1, rd)).getUTCDay();
+      const dayType = dow === 6 ? "שבת (בבית)" : dow === 5 ? "שישי (גן קצר)" : `${HEBREW_WEEKDAY_NAMES[dow] ?? ""} (גן)`;
+      return { ...r, day_type: dayType };
+    });
+
     const prompt = [
       "אתה יועץ שינה ופעילות לפעוטות. נתח את יומן השינה והפעילות הבא של דין (JSON) ותן תובנות קצרות, חמות ומעשיות בעברית להורים (זיו וספיר).",
-      `פרטי הילד: דין בן ${childAge.label} (כ-${childAge.totalMonths} חודשים, תאריך לידה: ${childBirthDate}). התאם את ההמלצות לצורכי השינה האופייניים לגילו.`,
+      `פרטי הילד: דין בן ${childAge.label} (כ-${childAge.totalMonths} חודשים, תאריך לידה: ${childBirthDate}). התאם את ההמלצות לצורכי השינה האופייניים לגילו.\n${weeklyDaycareSummary}`,
       "שים לב: nap_duration_minutes = 0 משמעו 'ללא שנ״צ' באותו יום; night_wakings: NONE=0, ONCE=1, TWICE=2, MULTIPLE=3+; sleep_difficulty: EASY/MEDIUM/HARD; exception_tag (SICK=מחלה, TEETHING=שיניים, TRAVEL=נסיעה, OTHER=חריג) מציין ימים חריגים שחשוב להבחין בינם לבין השגרה הרגילה.",
       "החזר JSON תקין בלבד במבנה: { \"summary\": string, \"highlights\": string[], \"recommendation\": string } (עד 3-4 נקודות ב-highlights, משפט אחד קצר לכל נקודה).",
-      JSON.stringify(records)
+      JSON.stringify(recordsWithDayContext)
     ].join("\n\n");
 
     const { data: insightsJson, model } = await generateCleanHebrewJson(geminiApiKey, prompt);
