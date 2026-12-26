@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@600;700&family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./design-system.css?v=48" />
+  <link rel="stylesheet" href="./design-system.css?v=49" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     @keyframes dsSpin { to { transform: rotate(360deg); } }
@@ -2718,6 +2718,14 @@
 
       const parts = (r.date || '').split('-');
       const shortDate = parts.length === 3 ? `${parts[2]}/${parts[1]}` : r.date;
+      let dayLetterHtml = '';
+      if (parts.length === 3) {
+        const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (!isNaN(dt.getTime())) {
+          const hebrewDayLetters = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
+          dayLetterHtml = `<span class="timeline-dow">${hebrewDayLetters[dt.getDay()]}</span>`;
+        }
+      }
       const isActive = selectedTimelineDate === r.date;
 
       let detailHtml = '';
@@ -2753,7 +2761,7 @@
 
       return `
         <div class="timeline-row interactive${isActive ? ' active-row' : ''}" onclick="toggleTimelineDetail('${escapeHtml(r.date)}')">
-          <span class="timeline-date">${escapeHtml(shortDate)}</span>
+          <span class="timeline-date">${dayLetterHtml}<span>${escapeHtml(shortDate)}</span></span>
           <div class="timeline-track">${elements}</div>
           <span class="timeline-total${hasTotal ? '' : ' empty'}" title="${escapeHtml(totalTitle)}">${escapeHtml(totalLabel)}</span>
         </div>
